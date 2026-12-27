@@ -1,0 +1,59 @@
+name: trader
+
+# GitHub runs schedules in UTC, only from the default branch, and often a few minutes late.
+on:
+  schedule:
+    - cron: "*/10 13-20 * * 1-5"  # market hours, summer and winter time (09:30-16:00 New York)
+    - cron: "45 11,12 * * 1-5"    # analyst job, 07:45 New York
+    - cron: "30 22,23 * * *"      # pelosi job, 18:30 New York
+  workflow_dispatch: {}            # "Run workflow" button for a manual test
+
+concurrency:
+  group: trader          # never two runs at once on the same state
+  cancel-in-progress: false
+
+permissions:
+  contents: write        # to push the state branch
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack bot (the code lives in tradiiii.zip)
+        run: unzip -oq tradiiii.zip
+
+      - name: Load state (branch trader-state)
+        run: |
+          if git fetch --depth 1 origin trader-state; then
+            git worktree add -B trader-state state FETCH_HEAD
+          else
+            git worktree add --detach state
+            git -C state checkout --orphan trader-state
+            git -C state rm -rfq .
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tick
+        run: python -m trader tick --state state
+        env:
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TRADER_SYMBOLS: ${{ vars.TRADER_SYMBOLS }}
+
+      - name: Save state
+        if: always()
+        working-directory: state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -qm "state $(date -u +%FT%TZ)"
+          git push -q origin trader-state
