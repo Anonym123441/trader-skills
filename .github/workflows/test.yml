@@ -1,0 +1,57 @@
+name: test
+
+# Only by hand: Actions -> test -> Run workflow. Checks Alpaca and Telegram, trades nothing.
+on: workflow_dispatch
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack bot
+        run: unzip -oq tradiiii.zip
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test Alpaca and Telegram
+        env:
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          from datetime import datetime, timedelta
+          from trader import market_hours
+          from trader.alpaca import AlpacaData
+          from trader.notify import _call
+
+          missing = [k for k in ("APCA_API_KEY_ID", "APCA_API_SECRET_KEY",
+                                 "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID") if not os.environ.get(k)]
+          if missing:
+              sys.exit("FEHLT als Secret: " + ", ".join(missing))
+
+          now = datetime.now(market_hours.NY)
+          try:
+              d = AlpacaData(watchlist="AAPL")
+              price = d.quote("AAPL", now)
+              bars = d.daily_bars("AAPL", now.date(), 20)
+              news = d.news("AAPL", now - timedelta(days=3))
+          except Exception as e:
+              sys.exit(f"ALPACA FEHLER: {e}  (Key oder Secret falsch, oder alte Keys?)")
+          print(f"Alpaca OK: AAPL {price:.2f}, {len(bars)} Tageskerzen, {len(news)} News")
+
+          text = (f"Test OK\nAlpaca: AAPL zuletzt {price:.2f} $, {len(bars)} Tageskerzen, "
+                  f"{len(news)} Schlagzeilen in 3 Tagen\nTelegram: funktioniert")
+          try:
+              _call(os.environ["TELEGRAM_BOT_TOKEN"], "sendMessage",
+                    chat_id=os.environ["TELEGRAM_CHAT_ID"], text=text)
+          except Exception as e:
+              sys.exit(f"TELEGRAM FEHLER: {e}  (Token falsch/alt, oder Chat-ID falsch?)")
+          print("Telegram OK: Nachricht gesendet")
+          PY
