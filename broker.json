@@ -1,0 +1,24 @@
+{
+  "cash": 21346.87,
+  "positions": {
+    "PLTR": {
+      "symbol": "PLTR",
+      "quantity": 17,
+      "entry": 214.89,
+      "stop": 207.89,
+      "target": 228.89,
+      "opened": "2026-12-30T09:50:45.128513-05:00"
+    }
+  },
+  "fills": [
+    {
+      "symbol": "PLTR",
+      "side": "buy",
+      "quantity": 17,
+      "price": 214.89,
+      "at": "2026-12-30T09:50:45.128513-05:00",
+      "reason": "entry"
+    }
+  ],
+  "pnl": {}
+}
