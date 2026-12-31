@@ -149,7 +149,10 @@ def post(account: str, video: str, caption: str) -> str | None:
         return None
     info = _api(token, "/v2/post/publish/creator_info/query/")
     levels = info.get("privacy_level_options") or ["SELF_ONLY"]
-    privacy = "PUBLIC_TO_EVERYONE" if "PUBLIC_TO_EVERYONE" in levels else levels[0]
+    # Until TikTok has audited the app, only SELF_ONLY is allowed. After the audit,
+    # set the repository variable TIKTOK_PRIVACY to PUBLIC_TO_EVERYONE.
+    wanted = os.environ.get("TIKTOK_PRIVACY") or "SELF_ONLY"
+    privacy = wanted if wanted in levels else "SELF_ONLY"
     size = os.path.getsize(video)
     init = _api(token, "/v2/post/publish/video/init/", {
         "post_info": {"title": caption[:2200], "privacy_level": privacy,
