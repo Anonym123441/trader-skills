@@ -1,6 +1,27 @@
-<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video Poster</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.6;color:#1e293b}h1{color:#0f172a}a{color:#2563eb}</style></head><body>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video Poster</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.6;color:#1e293b}h1{color:#0f172a}a{color:#2563eb}
+.btn{display:inline-block;background:#fe2c55;color:#fff;text-decoration:none;font-weight:700;font-size:20px;padding:14px 26px;border-radius:10px;margin:12px 0}
+ol li{margin:6px 0}.box{background:#f1f5f9;border-radius:10px;padding:14px 18px}</style></head><body>
 <h1>Video Poster</h1>
 <p>Video Poster is a small private tool. It creates short educational videos (finance facts and "Did you know?" facts) and uploads them to the owner's own TikTok accounts using the TikTok Content Posting API.</p>
 <p>It is used only by its owner for their own accounts. It does not offer accounts to other people.</p>
+
+<h2>Connect your TikTok account</h2>
+<a class="btn" id="login" href="#">Continue with TikTok</a>
+<div class="box">
+<b>How it works</b>
+<ol>
+<li><b>Login Kit</b> (user.info.basic): you log in with TikTok and allow access. TikTok sends you back to this site with a one-time code.</li>
+<li>The code is exchanged once for an access token. The token is stored encrypted and is only used for your own account.</li>
+<li><b>Content Posting API</b> (video.upload, video.publish): three times a day an automated job (GitHub Actions) makes a short video and uploads it to your account with Direct Post. The caption and hashtags come from the video topic. Privacy is "Only me" until the app is approved.</li>
+<li>You can remove the access at any time in the TikTok app (Settings → Security → Apps).</li>
+</ol>
+</div>
 <p><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>
+<script>
+const KEY = "sbawy00ct144x7he3n"; // sandbox client key (public)
+const q = new URLSearchParams({client_key: KEY, scope: "user.info.basic,video.upload,video.publish",
+  response_type: "code", redirect_uri: "https://anonym123441.github.io/trader-skills/callback.html", state: "videobot"});
+document.getElementById("login").href = "https://www.tiktok.com/v2/auth/authorize/?" + q;
+</script>
 </body></html>
