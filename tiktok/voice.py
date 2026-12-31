@@ -47,7 +47,7 @@ def speak(text: str, out_mp3: str, voice: str | None = None) -> list[Word]:
             params={"output_format": "mp3_44100_128"}, headers=headers, timeout=120,
             json={"text": text, "model_id": "eleven_multilingual_v2",
                   "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.3}})
-        if r.status_code not in (400, 404):  # 400/404: voice not in this account
+        if r.status_code < 400 or r.status_code in (401, 429):  # else: voice not usable here
             break
         print(f"voice {v} not available ({r.status_code}), trying the next one")
     if r.status_code != 200:
