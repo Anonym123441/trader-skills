@@ -6,10 +6,16 @@ on:
     - cron: "17 12 * * *"
     - cron: "17 16 * * *"
   workflow_dispatch:
+    inputs:
+      kind:
+        description: "Welche Videos?"
+        type: choice
+        options: [beide, finanzen, geschichten]
+        default: beide
 concurrency: video
 jobs:
   finance:
-    if: github.repository == 'Anonym123441/trader-skills'
+    if: github.repository == 'Anonym123441/trader-skills' && inputs.kind != 'geschichten'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -33,5 +39,33 @@ jobs:
         if: always()
         with:
           name: videos
+          path: videos/
+          retention-days: 14
+  stories:
+    if: github.repository == 'Anonym123441/trader-skills' && inputs.kind != 'finanzen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-inter
+          pip install -q pillow requests edge-tts
+      - name: Make the story video and send it to Telegram
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          STORY_TTS: ${{ vars.STORY_TTS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SLOT: ${{ github.event.schedule == '17 8 * * *' && '0' || github.event.schedule == '17 12 * * *' && '1' || github.event.schedule == '17 16 * * *' && '2' || '' }}
+        run: python -m tiktok stories --send --out videos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: story-videos
           path: videos/
           retention-days: 14

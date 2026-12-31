@@ -1,4 +1,4 @@
-"""python -m tiktok finance [--date YYYY-MM-DD] [--asset NAME --year YYYY] [--sample] [--send]"""
+"""python -m tiktok finance|stories [--date YYYY-MM-DD] [--slot N] [--asset NAME --year YYYY] [--sample] [--send]"""
 from __future__ import annotations
 
 import argparse
@@ -16,17 +16,38 @@ def find_asset(name: str) -> finance.Asset:
     raise SystemExit(f"unknown asset {name!r}")
 
 
+def pick_slot(args) -> int:
+    if args.slot is not None:
+        return args.slot
+    from datetime import datetime, timezone  # manual start: pick the slot by time of day
+    h = datetime.now(timezone.utc).hour
+    return 0 if h < 11 else 1 if h < 15 else 2
+
+
+def build_story(args) -> tuple[str, str]:
+    from . import stories
+    day = date.fromisoformat(args.date) if args.date else date.today()
+    slot = pick_slot(args)
+    fact = stories.fact_for(day, slot)
+    text = " ".join(stories.script(fact))
+    print(text)
+    os.makedirs(args.out, exist_ok=True)
+    stem = f"{args.out}/{day.isoformat()}-story-{slot}"
+    engine = args.tts or os.environ.get("STORY_TTS") or "edge"
+    words = voice.speak_any(text, stem + ".mp3", engine)
+    stories.make_video(fact, words, stem + ".mp3", render.audio_length(stem + ".mp3"), stem + ".mp4")
+    print(f"video: {stem}.mp4 (voice: {engine})")
+    return stem + ".mp4", stories.caption(fact)
+
+
 def build(args) -> tuple[str, str]:
+    if args.kind == "stories":
+        return build_story(args)
     day = date.fromisoformat(args.date) if args.date else date.today()
     if args.asset:
         asset, year = find_asset(args.asset), args.year or 2010
     else:
-        slot = args.slot
-        if slot is None:  # manual start: pick the slot by time of day
-            from datetime import datetime, timezone
-            h = datetime.now(timezone.utc).hour
-            slot = 0 if h < 11 else 1 if h < 15 else 2
-        asset, year = finance.topic_for(day, slot)
+        asset, year = finance.topic_for(day, pick_slot(args))
     since = date(year, 1, 1)
     if args.sample:
         series, fx = prices.sample(since, growth=args.sample_growth), None
@@ -40,7 +61,7 @@ def build(args) -> tuple[str, str]:
     os.makedirs(args.out, exist_ok=True)
     stem = f"{args.out}/{day.isoformat()}-{asset.tag or asset.yahoo}-{year}"
     mp3 = stem + ".mp3"
-    words = voice.speak(text, mp3)
+    words = voice.speak_any(text, mp3, args.tts or os.environ.get("FINANCE_TTS") or "elevenlabs")
     render.make_video(story, sentences, words, mp3, render.audio_length(mp3), stem + ".mp4")
     cap = finance.caption(story)
     with open(stem + ".txt", "w") as f:
@@ -51,7 +72,8 @@ def build(args) -> tuple[str, str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tiktok")
-    ap.add_argument("kind", choices=["finance"])
+    ap.add_argument("kind", choices=["finance", "stories"])
+    ap.add_argument("--tts", choices=["elevenlabs", "edge"], help="voice engine")
     ap.add_argument("--date")
     ap.add_argument("--asset")
     ap.add_argument("--year", type=int)

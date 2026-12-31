@@ -58,3 +58,43 @@ def speak(text: str, out_mp3: str, voice: str | None = None) -> list[Word]:
     a = d["alignment"]
     return words_from_alignment(a["characters"], a["character_start_times_seconds"],
                                 a["character_end_times_seconds"])
+
+
+EDGE_VOICE = "de-DE-ConradNeural"
+
+
+def speak_edge(text: str, out_mp3: str, voice: str | None = None) -> list[Word]:
+    """Free Microsoft neural voice (edge-tts), also with word timings."""
+    import asyncio
+
+    import edge_tts
+
+    words: list[Word] = []
+
+    async def run():
+        comm = edge_tts.Communicate(text, voice or os.environ.get("EDGE_VOICE") or EDGE_VOICE,
+                                    rate="+8%", boundary="WordBoundary")
+        with open(out_mp3, "wb") as f:
+            async for chunk in comm.stream():
+                if chunk["type"] == "audio":
+                    f.write(chunk["data"])
+                elif chunk["type"] == "WordBoundary":
+                    t0 = chunk["offset"] / 1e7
+                    words.append(Word(chunk["text"], t0, t0 + chunk["duration"] / 1e7))
+
+    asyncio.run(run())
+    return _punctuate(words, text)
+
+
+def _punctuate(words: list[Word], text: str) -> list[Word]:
+    """edge-tts drops punctuation; put it back from the script so subtitles break nicely."""
+    tokens = text.split()
+    if len(tokens) != len(words):
+        return words
+    return [Word(tok, w.start, w.end) for tok, w in zip(tokens, words)]
+
+
+def speak_any(text: str, out_mp3: str, engine: str = "elevenlabs") -> list[Word]:
+    if engine == "edge":
+        return speak_edge(text, out_mp3)
+    return speak(text, out_mp3)
