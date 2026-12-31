@@ -1,0 +1,60 @@
+"""Speech via ElevenLabs, with per-word timings for the subtitles."""
+from __future__ import annotations
+
+import base64
+import os
+from dataclasses import dataclass
+
+import requests
+
+DEFAULT_VOICE = "IeQubAjK1ujbppIdhJw4"  # "Markus - Young Natural German" (voice library)
+FALLBACK_VOICE = "JBFqnCBsd6RMkjVDRZzb"  # "George", built into every account
+
+
+@dataclass
+class Word:
+    text: str
+    start: float
+    end: float
+
+
+def words_from_alignment(chars: list[str], starts: list[float], ends: list[float]) -> list[Word]:
+    out, cur, t0, t1 = [], "", 0.0, 0.0
+    for c, s, e in zip(chars, starts, ends):
+        if c.isspace():
+            if cur:
+                out.append(Word(cur, t0, t1))
+            cur = ""
+            continue
+        if not cur:
+            t0 = s
+        cur += c
+        t1 = e
+    if cur:
+        out.append(Word(cur, t0, t1))
+    return out
+
+
+def speak(text: str, out_mp3: str, voice: str | None = None) -> list[Word]:
+    voice = voice or os.environ.get("ELEVENLABS_VOICE_ID") or DEFAULT_VOICE
+    headers = {"Content-Type": "application/json"}
+    key = os.environ.get("ELEVENLABS_API_KEY")
+    if key:
+        headers["xi-api-key"] = key
+    for v in dict.fromkeys([voice, FALLBACK_VOICE]):
+        r = requests.post(
+            f"https://api.elevenlabs.io/v1/text-to-speech/{v}/with-timestamps",
+            params={"output_format": "mp3_44100_128"}, headers=headers, timeout=120,
+            json={"text": text, "model_id": "eleven_multilingual_v2",
+                  "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.3}})
+        if r.status_code not in (400, 404):  # 400/404: voice not in this account
+            break
+        print(f"voice {v} not available ({r.status_code}), trying the next one")
+    if r.status_code != 200:
+        raise RuntimeError(f"ElevenLabs {r.status_code}: {r.text[:300]}")
+    d = r.json()
+    with open(out_mp3, "wb") as f:
+        f.write(base64.b64decode(d["audio_base64"]))
+    a = d["alignment"]
+    return words_from_alignment(a["characters"], a["character_start_times_seconds"],
+                                a["character_end_times_seconds"])
