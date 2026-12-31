@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageDraw, ImageFont
 
+from . import fx
 from .finance import MONTHS, Story, euro
 from .voice import Word
 
@@ -14,6 +15,18 @@ FONT_DIR = "/usr/share/fonts/opentype/inter/"
 GREEN, RED, GOLD, WHITE, GREY = (34, 197, 94), (239, 68, 68), (250, 204, 21), (255, 255, 255), (148, 163, 184)
 BG_TOP, BG_BOTTOM = (8, 12, 28), (20, 30, 60)
 CHART = (190, 560, 940, 1140)  # left, top, right, bottom
+HOOK_PINK = (236, 72, 153)
+
+
+def hook_text(s: Story) -> str:
+    """Curiosity line for the first second, without giving away the result."""
+    if s.value < 100 or s.multiple < 1.5:
+        return "GEWINN ODER\nVERLUST?"
+    if s.multiple >= 10:
+        return "DAS HÄTTE DICH\nREICH GEMACHT!"
+    if s.multiple >= 3:
+        return "DAS GLAUBT\nDIR KEINER!"
+    return "LOHNT SICH\nDAS?"
 
 
 def font(weight: str, size: int) -> ImageFont.FreeTypeFont:
@@ -106,6 +119,7 @@ class Renderer:
         n = len(values) - 1
         self.pts = [(l + (r - l) * i / n, b - (b - t) * v / self.vmax) for i, v in enumerate(values)]
         self.base = self._background()
+        self.hook = hook_text(story)
 
     def _background(self) -> Image.Image:
         img = Image.new("RGB", (W, H))
@@ -176,7 +190,8 @@ class Renderer:
                 break
         if cur:
             self._caption(d, cur, t)
-        return img
+        fx.hook(img, t, self.hook, 850, HOOK_PINK, font, 92)
+        return fx.punch(img, t, tm.reveal)
 
     def _caption(self, d, ws: list[Word], t: float):
         f = self.f_caption
@@ -212,19 +227,11 @@ def make_video(story: Story, sentences: list[str], words: list[Word], audio: str
     r = Renderer(story)
     tm = timing(words, sentences, audio_len)
     caps = chunks(words)
-    frames = int(tm.duration * FPS)
-    cmd = ["ffmpeg", "-y", "-loglevel", "error",
-           "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-           "-i", audio, "-map", "0:v", "-map", "1:a",
-           "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-           "-c:a", "aac", "-b:a", "160k", "-t", f"{tm.duration:.2f}", "-movflags", "+faststart", out]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    assert proc.stdin
-    for k in range(frames):
-        proc.stdin.write(r.frame(k / FPS, tm, caps).tobytes())
-    proc.stdin.close()
-    if proc.wait() != 0:
-        raise RuntimeError("ffmpeg failed")
+    effects = out + ".sfx.wav"
+    fx.sfx(tm.duration, effects, [("whoosh", 0.0), ("pop", tm.start),
+                                  ("kaching" if story.value >= 100 else "thud", tm.reveal)])
+    fx.encode(lambda k: r.frame(k / FPS, tm, caps), int(tm.duration * FPS), W, H, FPS,
+              audio, effects, tm.duration, out)
 
 
 def audio_length(path: str) -> float:

@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import math
-import subprocess
 
 from PIL import Image, ImageDraw
 
+from . import fx
 from .facts import FACTS, Fact
 from .render import FPS, GOLD, H, W, WHITE, chunks, find_font_dir, font, mix
 from .voice import Word
@@ -20,6 +20,11 @@ PALETTES = {  # top colour, bottom colour, accent
     "körper": ((40, 5, 20), (100, 20, 50), (244, 114, 182)),
 }
 DEFAULT_PALETTE = ((10, 15, 40), (35, 40, 90), (96, 165, 250))
+HOOKS = ["DAS GLAUBT\nDIR KEINER!", "VERRÜCKT,\nABER WAHR!", "DAS WUSSTEST\nDU NICHT!", "KRASS, ODER?"]
+
+
+def hook_text(f: Fact) -> str:
+    return HOOKS[sum(map(ord, f.title)) % len(HOOKS)]
 
 
 def fact_for(day, slot: int = 0) -> Fact:
@@ -84,7 +89,7 @@ class StoryRenderer:
             if c[0].start - 0.05 <= t < nxt:
                 cur = c
                 break
-        if cur:
+        if cur and t >= fx.HOOK_LEN:
             active = None
             for w in cur:
                 if w.start <= t:
@@ -108,22 +113,14 @@ class StoryRenderer:
         # progress bar
         d.rounded_rectangle([140, 1640, W - 140, 1656], radius=8, fill=mix(self.bottom, (0, 0, 0), 0.4))
         d.rounded_rectangle([140, 1640, 140 + (W - 280) * min(1, t / dur), 1656], radius=8, fill=self.accent)
-        return img
+        fx.hook(img, t, hook_text(self.f), 1000, mix(self.accent, (0, 0, 0), 0.25), font)
+        return fx.punch(img, t, fx.HOOK_LEN)
 
 
 def make_video(fact: Fact, words: list[Word], audio: str, audio_len: float, out: str) -> None:
     r = StoryRenderer(fact)
     dur = audio_len + 0.8
     caps = chunks(words)
-    cmd = ["ffmpeg", "-y", "-loglevel", "error",
-           "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-           "-i", audio, "-map", "0:v", "-map", "1:a",
-           "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-           "-c:a", "aac", "-b:a", "160k", "-t", f"{dur:.2f}", "-movflags", "+faststart", out]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    assert proc.stdin
-    for k in range(int(dur * FPS)):
-        proc.stdin.write(r.frame(k / FPS, dur, caps).tobytes())
-    proc.stdin.close()
-    if proc.wait() != 0:
-        raise RuntimeError("ffmpeg failed")
+    effects = out + ".sfx.wav"
+    fx.sfx(dur, effects, [("whoosh", 0.0), ("pop", fx.HOOK_LEN)])
+    fx.encode(lambda k: r.frame(k / FPS, dur, caps), int(dur * FPS), W, H, FPS, audio, effects, dur, out)
