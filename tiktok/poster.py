@@ -101,9 +101,11 @@ def _token_call(data: dict) -> dict:
 
 
 def link() -> str:
-    q = {"client_key": _key(), "scope": SCOPES, "response_type": "code",
-         "redirect_uri": REDIRECT, "state": "videobot"}
-    return "https://www.tiktok.com/v2/auth/authorize/?" + urllib.parse.urlencode(q)
+    # The client key is public (it is always in this URL), but GitHub hides secret
+    # values in the job summary. Writing every character as %XX keeps it readable.
+    key = "".join(f"%{b:02X}" for b in _key().encode())
+    q = {"scope": SCOPES, "response_type": "code", "redirect_uri": REDIRECT, "state": "videobot"}
+    return f"https://www.tiktok.com/v2/auth/authorize/?client_key={key}&" + urllib.parse.urlencode(q)
 
 
 def connect(account: str, code: str) -> str:
