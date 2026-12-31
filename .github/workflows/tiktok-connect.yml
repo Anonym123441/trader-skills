@@ -1,0 +1,38 @@
+name: tiktok-connect
+on:
+  workflow_dispatch:
+    inputs:
+      account:
+        description: "Welcher TikTok-Account?"
+        type: choice
+        options: [finanzen, geschichten]
+      code:
+        description: "Code von der Callback-Seite (leer lassen = Login-Link holen)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+jobs:
+  connect:
+    if: github.repository == 'Anonym123441/trader-skills'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: Connect
+        env:
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          ACCOUNT: ${{ inputs.account }}
+          CODE: ${{ inputs.code }}
+        run: |
+          out=$(python -m tiktok.poster connect --account "$ACCOUNT" --code "$CODE")
+          echo "$out"
+          if [ -z "$CODE" ]; then
+            printf '## Schritt 1: Login\n\n[Hier klicken und mit dem TikTok-Account **%s** anmelden](%s)\n' "$ACCOUNT" "$out" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '## Fertig ✅\n\n%s\n' "$out" >> "$GITHUB_STEP_SUMMARY"
+          fi

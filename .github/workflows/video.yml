@@ -13,6 +13,8 @@ on:
         options: [beide, finanzen, geschichten]
         default: beide
 concurrency: video
+permissions:
+  contents: write
 jobs:
   finance:
     if: github.repository == 'Anonym123441/trader-skills' && inputs.kind != 'geschichten'
@@ -33,8 +35,10 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           SLOT: ${{ github.event.schedule == '17 8 * * *' && '0' || github.event.schedule == '17 12 * * *' && '1' || github.event.schedule == '17 16 * * *' && '2' || '' }}
-        run: python -m tiktok finance --send --out videos
+        run: python -m tiktok finance --send --post --out videos
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -61,8 +65,10 @@ jobs:
           STORY_TTS: ${{ vars.STORY_TTS }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           SLOT: ${{ github.event.schedule == '17 8 * * *' && '0' || github.event.schedule == '17 12 * * *' && '1' || github.event.schedule == '17 16 * * *' && '2' || '' }}
-        run: python -m tiktok stories --send --out videos
+        run: python -m tiktok stories --send --post --out videos
       - uses: actions/upload-artifact@v4
         if: always()
         with:

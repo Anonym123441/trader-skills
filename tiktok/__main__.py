@@ -70,6 +70,32 @@ def build(args) -> tuple[str, str]:
     return stem + ".mp4", cap
 
 
+def _notify(text: str) -> None:
+    if os.environ.get("TELEGRAM_BOT_TOKEN"):
+        try:
+            import requests
+            requests.post(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/sendMessage",
+                          data={"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text[:3000]}, timeout=30)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def post_tiktok(args, path: str, cap: str) -> None:
+    from . import poster
+    account = "finanzen" if args.kind == "finance" else "geschichten"
+    try:
+        status = poster.post(account, path, cap)
+    except Exception as e:  # noqa: BLE001
+        print(f"TikTok ERROR: {e}", file=sys.stderr)
+        _notify(f"TikTok ({account}) FEHLER: {e}")
+        return
+    if status:
+        print(f"tiktok {account}: {status}")
+        _notify(f"TikTok ({account}): hochgeladen, {status}")
+    else:
+        print(f"tiktok {account}: not connected")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tiktok")
     ap.add_argument("kind", choices=["finance", "stories"])
@@ -83,6 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sample", action="store_true", help="made-up prices, no data download")
     ap.add_argument("--sample-growth", type=float, default=40.0)
     ap.add_argument("--send", action="store_true", help="send the video to Telegram")
+    ap.add_argument("--post", action="store_true", help="also post it to TikTok (if connected)")
     args = ap.parse_args(argv)
     try:
         path, cap = build(args)
@@ -90,6 +117,8 @@ def main(argv: list[str] | None = None) -> int:
             from .telegram import send_video
             send_video(path, cap)
             print("sent to telegram")
+        if args.post and os.environ.get("TIKTOK_CLIENT_SECRET"):
+            post_tiktok(args, path, cap)
     except Exception as e:  # noqa: BLE001
         print(f"ERROR: {e}", file=sys.stderr)
         if args.send and os.environ.get("TELEGRAM_BOT_TOKEN"):
