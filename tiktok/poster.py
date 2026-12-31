@@ -154,17 +154,24 @@ def post(account: str, video: str, caption: str) -> str | None:
     wanted = os.environ.get("TIKTOK_PRIVACY") or "SELF_ONLY"
     privacy = wanted if wanted in levels else "SELF_ONLY"
     size = os.path.getsize(video)
-    init = _api(token, "/v2/post/publish/video/init/", {
-        "post_info": {"title": caption[:2200], "privacy_level": privacy,
-                      "disable_comment": False, "disable_duet": False, "disable_stitch": False},
-        "source_info": {"source": "FILE_UPLOAD", "video_size": size,
-                        "chunk_size": size, "total_chunk_count": 1},
-    })
     with open(video, "rb") as f:
-        r = requests.put(init["upload_url"], data=f.read(), timeout=300, headers={
+        data = f.read()
+    for attempt in range(3):  # the upload URL sometimes answers 404; start over with a new one
+        init = _api(token, "/v2/post/publish/video/init/", {
+            "post_info": {"title": caption[:2200], "privacy_level": privacy,
+                          "disable_comment": False, "disable_duet": False, "disable_stitch": False},
+            "source_info": {"source": "FILE_UPLOAD", "video_size": size,
+                            "chunk_size": size, "total_chunk_count": 1},
+        })
+        r = requests.put(init["upload_url"], data=data, timeout=300, headers={
             "Content-Type": "video/mp4", "Content-Length": str(size),
             "Content-Range": f"bytes 0-{size - 1}/{size}"})
-    r.raise_for_status()
+        if r.ok:
+            break
+        print(f"upload attempt {attempt + 1}: HTTP {r.status_code} {r.text[:300]}", file=sys.stderr)
+        time.sleep(10)
+    if not r.ok:
+        raise RuntimeError(f"upload HTTP {r.status_code}: {r.text[:300]} (video {size} bytes)")
     status = "PROCESSING"
     for _ in range(30):
         time.sleep(10)
