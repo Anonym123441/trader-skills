@@ -1,7 +1,10 @@
 name: video
 on:
   schedule:
-    - cron: "17 10 * * *"   # every day ~11:17 Berlin (GitHub may start it late)
+    # 3 videos a day, ~9:17, 13:17 and 17:17 Berlin in winter (GitHub may start late)
+    - cron: "17 8 * * *"
+    - cron: "17 12 * * *"
+    - cron: "17 16 * * *"
   workflow_dispatch:
 concurrency: video
 jobs:
@@ -24,6 +27,7 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SLOT: ${{ github.event.schedule == '17 8 * * *' && '0' || github.event.schedule == '17 12 * * *' && '1' || github.event.schedule == '17 16 * * *' && '2' || '' }}
         run: python -m tiktok finance --send --out videos
       - uses: actions/upload-artifact@v4
         if: always()

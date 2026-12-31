@@ -21,7 +21,12 @@ def build(args) -> tuple[str, str]:
     if args.asset:
         asset, year = find_asset(args.asset), args.year or 2010
     else:
-        asset, year = finance.topic_for(day)
+        slot = args.slot
+        if slot is None:  # manual start: pick the slot by time of day
+            from datetime import datetime, timezone
+            h = datetime.now(timezone.utc).hour
+            slot = 0 if h < 11 else 1 if h < 15 else 2
+        asset, year = finance.topic_for(day, slot)
     since = date(year, 1, 1)
     if args.sample:
         series, fx = prices.sample(since, growth=args.sample_growth), None
@@ -50,6 +55,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--date")
     ap.add_argument("--asset")
     ap.add_argument("--year", type=int)
+    ap.add_argument("--slot", type=int, default=int(os.environ["SLOT"]) if os.environ.get("SLOT") else None,
+                    help="which video of the day (0, 1, 2)")
     ap.add_argument("--out", default="videos")
     ap.add_argument("--sample", action="store_true", help="made-up prices, no data download")
     ap.add_argument("--sample-growth", type=float, default=40.0)

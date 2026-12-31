@@ -43,7 +43,7 @@ ASSETS = [
     Asset("Adidas", "ADS.DE", "EUR", 2000, None, "👟", "adidas"),
     Asset("SAP", "SAP.DE", "EUR", 2000, None, "💼", "sap"),
 ]
-YEARS = [2010, 2012, 2015, 2018, 2020, 2022]
+YEARS = [2008, 2010, 2012, 2014, 2015, 2016, 2018, 2019, 2020, 2021, 2022, 2023]
 MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
           "September", "Oktober", "November", "Dezember"]
 
@@ -54,9 +54,13 @@ def topics() -> list[tuple[Asset, int]]:
     return combos
 
 
-def topic_for(day: date) -> tuple[Asset, int]:
+PER_DAY = 3
+
+
+def topic_for(day: date, slot: int = 0) -> tuple[Asset, int]:
+    """`slot` 0..PER_DAY-1: each video of a day gets its own topic."""
     t = topics()
-    return t[day.toordinal() % len(t)]
+    return t[(day.toordinal() * PER_DAY + slot) % len(t)]
 
 
 @dataclass
@@ -116,10 +120,9 @@ def script(s: Story) -> list[str]:
     out = [f"Hättest du im {month} {s.start.year} hundert Euro in {name} gesteckt: "
            f"Wie viel wäre das heute wert?"]
     if s.max_drawdown >= 0.25:
-        out.append(f"Unterwegs musstest du starke Nerven haben: Zwischendurch ist der Wert "
-                   f"um {round(s.max_drawdown * 100)} Prozent eingebrochen.")
+        out.append(f"Zwischendurch ist der Wert um {round(s.max_drawdown * 100)} Prozent eingebrochen.")
     else:
-        out.append("Schauen wir mal, wie sich das Geld seitdem entwickelt hat.")
+        out.append("Mal sehen, was daraus wurde.")
     if s.value >= 100:
         if s.multiple >= 2:
             out.append(f"Heute wären daraus {euro(s.value)} Euro geworden. "
