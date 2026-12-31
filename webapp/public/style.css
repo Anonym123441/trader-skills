@@ -1,0 +1,34 @@
+:root{--ink:#14213d;--soft:#55607a;--line:#d9deea;--bg:#f7f8fc;--accent:#3346d3;--bad:#b3261e;--good:#18794e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:17px/1.6 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--accent)}
+header,main,footer{max-width:960px;margin:0 auto;padding:20px}
+header,footer{display:flex;gap:8px 22px;flex-wrap:wrap;align-items:center}
+header .brand{font-weight:800;font-size:20px;margin-right:auto;color:var(--ink);text-decoration:none}
+footer{border-top:1px solid var(--line);margin-top:48px;font-size:15px;color:var(--soft)}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.12;margin:28px 0 14px;max-width:18ch}
+h2{font-size:24px;margin:44px 0 10px}
+.text{max-width:720px}.text h1{max-width:none}.text h2{font-size:20px;margin-top:30px}
+.lead{font-size:20px;color:var(--soft);max-width:56ch}
+.btn,button{display:inline-block;font:inherit;font-weight:700;border:0;border-radius:10px;padding:13px 22px;background:var(--accent);color:#fff;text-decoration:none;cursor:pointer}
+button:disabled{background:#aab1c4;cursor:not-allowed}
+.plain{background:none;color:var(--accent);padding:6px 0;font-weight:600}
+:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
+li{margin:6px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+.account{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.account img{width:48px;height:48px;border-radius:50%}.account div{flex:1;min-width:0;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:28px}
+video{width:100%;max-height:520px;background:#0b1020;border-radius:12px}
+label,legend{font-weight:650}fieldset{border:0;padding:0;margin:20px 0 0;min-width:0}
+.field{margin-top:20px}.field:first-child{margin-top:0}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0}
+.check input{width:20px;height:20px;margin-top:4px;flex:none}
+.check.off{color:#8a93a8}
+textarea,select,input[type=file]{width:100%;font:inherit;padding:11px;border:1px solid #aab1c4;border-radius:9px;background:#fff;color:var(--ink)}
+.hint{font-size:15px;color:var(--soft);margin:4px 0}
+.msg{padding:13px 16px;border-radius:10px;background:#eaedfb;margin:16px 0}
+.msg.bad{background:#fcebea;color:var(--bad)}.msg.good{background:#e6f5ed;color:var(--good)}
+progress{width:100%;height:12px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}

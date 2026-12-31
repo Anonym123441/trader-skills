@@ -1,0 +1,10 @@
+name = "video-poster"
+main = "src/worker.js"
+compatibility_date = "2026-06-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/auth/*"]
+
+# Secrets (never in this file): TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, SESSION_SECRET

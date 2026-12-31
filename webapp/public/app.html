@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Post a video – Video Poster</title>
+<meta name="description" content="Post your own videos to your TikTok account from the browser.">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" type="module"></script>
+</head>
+<body>
+<header><a class="brand" href="/">Video Poster</a><a href="/app">Post a video</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a></header>
+<main>
+<h1>Post a video</h1>
+<div id="message" class="msg" role="status" hidden></div>
+<section id="connect" class="panel" hidden>
+<p>Connect the TikTok account you want to post to. TikTok will ask you to allow access to your basic profile and to posting videos.</p>
+<a class="btn" href="/auth/login">Continue with TikTok</a>
+<p class="hint">By continuing you accept our <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.</p>
+</section>
+<section id="poster" class="panel" hidden>
+<div class="account"><img id="avatar" alt=""><div>Posting to<br><b id="nickname"></b> <span id="username"></span></div><button class="plain" id="logout" type="button">Disconnect</button></div>
+<form id="form">
+<div class="grid">
+<div>
+<label for="file">Video</label>
+<input id="file" type="file" accept="video/mp4,video/quicktime,video/webm">
+<p class="hint" id="limit"></p>
+<video id="preview" controls playsinline hidden></video>
+</div>
+<div>
+<div class="field"><label for="title">Caption</label><textarea id="title" rows="4" maxlength="2200"></textarea></div>
+<div class="field"><label for="privacy">Who can view this video</label><select id="privacy"></select><p class="hint" id="privacyHint" hidden>Branded content cannot be set to “Only me”.</p></div>
+<fieldset><legend>Allow others to</legend>
+<label class="check"><input type="checkbox" id="comment"> Comment</label>
+<label class="check"><input type="checkbox" id="duet"> Duet</label>
+<label class="check"><input type="checkbox" id="stitch"> Stitch</label>
+</fieldset>
+<fieldset><legend>About the content</legend>
+<label class="check"><input type="checkbox" id="aigc"> This video contains AI-generated content</label>
+<label class="check"><input type="checkbox" id="commercial"> Disclose commercial content: the video promotes yourself, a brand, product or service</label>
+<div id="brands" hidden>
+<label class="check"><input type="checkbox" id="yourBrand"> Your brand: you are promoting yourself or your own business</label>
+<label class="check"><input type="checkbox" id="brandedContent"> Branded content: you are promoting another brand or a third party</label>
+<p class="hint" id="brandHint"></p>
+</div>
+</fieldset>
+<fieldset><label class="check"><input type="checkbox" id="consent"> <span id="declaration"></span></label></fieldset>
+<p><button id="submit" disabled>Post to TikTok</button></p>
+<p class="hint" id="missing"></p>
+<p class="hint">After posting, it can take a few minutes until the video is processed and visible on your profile.</p>
+<progress id="progress" max="1" value="0" aria-label="Upload progress" hidden></progress>
+</div>
+</div>
+</form>
+</section>
+</main>
+<footer><span>Video Poster is independent and not affiliated with TikTok.</span><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="https://github.com/Anonym123441/trader-skills/issues">Contact</a></footer>
+</body>
+</html>
