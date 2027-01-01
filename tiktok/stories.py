@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw
 
 from . import fx
 from .facts import FACTS, Fact
+from .mascot import Mascot
 from .render import FPS, GOLD, H, W, WHITE, chunks, find_font_dir, font, mix
 from .voice import Word
 
@@ -53,8 +54,10 @@ def wrap(d, text, f, width):
 
 
 class StoryRenderer:
-    def __init__(self, fact: Fact):
+    def __init__(self, fact: Fact, mascot: Mascot | None = None):
         find_font_dir()
+        self.mascot = mascot
+        self.cap_y = 760 if mascot else 1000  # with the fox the subtitles move up
         self.f = fact
         self.top, self.bottom, self.accent = PALETTES.get(fact.tag, DEFAULT_PALETTE)
         self.f_label = font("ExtraBold", 64)
@@ -83,6 +86,9 @@ class StoryRenderer:
             d.text(((W - d.textlength(ln, font=self.f_title)) / 2, y), ln, font=self.f_title,
                    fill=WHITE, stroke_width=6, stroke_fill=(0, 0, 0))
             y += 110
+        fox = self.mascot.next_frame(t) if self.mascot else None
+        if fox:
+            img.paste(fox, ((W - fox.width) // 2, 1655 - 660), fox)  # the feet stand on the bar
         cur = None
         for k, c in enumerate(caps):
             nxt = caps[k + 1][0].start if k + 1 < len(caps) else c[-1].end + 0.6
@@ -96,7 +102,7 @@ class StoryRenderer:
                     active = w
             texts = [w.text.upper() for w in cur]
             lines = wrap(d, " ".join(texts), self.f_cap, W - 140)
-            yy = 1000 - 60 * (len(lines) - 1)
+            yy = self.cap_y - (40 if self.mascot else 60) * (len(lines) - 1)
             idx = 0
             space = d.textlength(" ", font=self.f_cap)
             for ln in lines:
@@ -113,14 +119,20 @@ class StoryRenderer:
         # progress bar
         d.rounded_rectangle([140, 1640, W - 140, 1656], radius=8, fill=mix(self.bottom, (0, 0, 0), 0.4))
         d.rounded_rectangle([140, 1640, 140 + (W - 280) * min(1, t / dur), 1656], radius=8, fill=self.accent)
-        fx.hook(img, t, hook_text(self.f), 1000, mix(self.accent, (0, 0, 0), 0.25), font)
+        fx.hook(img, t, hook_text(self.f), 820 if self.mascot else 1000, mix(self.accent, (0, 0, 0), 0.25), font)
         return fx.punch(img, t, fx.HOOK_LEN)
 
 
 def make_video(fact: Fact, words: list[Word], audio: str, audio_len: float, out: str) -> None:
-    r = StoryRenderer(fact)
     dur = audio_len + 0.8
+    # the closing sentence "Folg mir für mehr!" has four words
+    outro = words[-4].start - 0.5 if len(words) > 8 else None
+    mascot = Mascot(fact.title, dur, outro)
+    r = StoryRenderer(fact, mascot if mascot.files else None)
     caps = chunks(words)
     effects = out + ".sfx.wav"
     fx.sfx(dur, effects, [("whoosh", 0.0), ("pop", fx.HOOK_LEN)])
-    fx.encode(lambda k: r.frame(k / FPS, dur, caps), int(dur * FPS), W, H, FPS, audio, effects, dur, out)
+    try:
+        fx.encode(lambda k: r.frame(k / FPS, dur, caps), int(dur * FPS), W, H, FPS, audio, effects, dur, out)
+    finally:
+        mascot.close()
