@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import array
 import math
+import os
 import random
 import subprocess
 import wave
@@ -12,6 +13,7 @@ import wave
 from PIL import Image, ImageDraw
 
 RATE = 44100
+MUSIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "music")
 HOOK_LEN = 1.7  # seconds the hook text stays on screen
 
 
@@ -142,19 +144,28 @@ def sfx(duration: float, out_wav: str, events: list[tuple[str, float]]) -> None:
 
 
 def encode(frames, n_frames: int, w: int, h: int, fps: int, voice: str, effects: str | None,
-           duration: float, out: str) -> None:
-    """Pipe frames to ffmpeg; mix the voice with the effects track."""
+           duration: float, out: str, music: str | None = None) -> None:
+    """Pipe frames to ffmpeg; mix voice, effects and music, at the loudness usual on TikTok."""
     cmd = ["ffmpeg", "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
            "-i", voice]
+    graph, parts = ["[1:a]aresample=44100,aformat=channel_layouts=stereo[voice]"], ["[voice]"]
     if effects:
-        cmd += ["-i", effects, "-filter_complex",
-                "[1:a]aresample=44100[v];[2:a]aresample=44100[e];"
-                "[v][e]amix=inputs=2:duration=longest:normalize=0[a]",
-                "-map", "0:v", "-map", "[a]"]
-    else:
-        cmd += ["-map", "0:v", "-map", "1:a"]
-    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+        cmd += ["-i", effects]
+        graph.append("[2:a]aresample=44100,aformat=channel_layouts=stereo[e]")
+        parts.append("[e]")
+    if music:
+        n = 3 if effects else 2
+        cmd += ["-stream_loop", "-1", "-i", os.path.join(MUSIC, music)]
+        # the music gets quieter while somebody speaks
+        graph[0] = "[1:a]aresample=44100,aformat=channel_layouts=stereo,apad,asplit[voice][key]"
+        graph.append(f"[{n}:a]volume=0.22,atrim=0:{duration:.2f},afade=t=out:st={max(0.0, duration - 0.8):.2f}:d=0.8[m0]")
+        graph.append("[m0][key]sidechaincompress=threshold=0.02:ratio=3:attack=20:release=350[m]")
+        parts.append("[m]")
+    graph.append("".join(parts) + f"amix=inputs={len(parts)}:duration=longest:normalize=0,"
+                 "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]")
+    cmd += ["-filter_complex", ";".join(graph), "-map", "0:v", "-map", "[a]",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "160k", "-t", f"{duration:.2f}", "-movflags", "+faststart", out]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     assert proc.stdin
@@ -164,5 +175,4 @@ def encode(frames, n_frames: int, w: int, h: int, fps: int, voice: str, effects:
     if proc.wait() != 0:
         raise RuntimeError("ffmpeg failed")
     if effects:
-        import os
         os.remove(effects)

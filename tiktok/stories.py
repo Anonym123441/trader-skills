@@ -83,6 +83,8 @@ class StoryRenderer:
         d = ImageDraw.Draw(self.bg)
         for y in range(H):
             d.line([(0, y), (W, y)], fill=mix(self.top, self.bottom, y / H))
+        self.reveal = 0.0  # second at which the title (the answer) may be shown
+        self.beats: list[float] = []  # sentence starts: short zoom
         self.bubbles = [(140 + 260 * (i % 4), 300 + 420 * (i // 4), 90 + 40 * (i % 3), i) for i in range(12)]
 
     def frame(self, t: float, dur: float, caps: list[list[Word]]) -> Image.Image:
@@ -93,11 +95,17 @@ class StoryRenderer:
             xx = x + 40 * math.sin(t * 0.7 + i)
             base = mix(self.top, self.bottom, max(0, min(1, yy / H)))
             d.ellipse([xx - r, yy - r, xx + r, yy + r], fill=mix(base, self.accent, 0.12))
+        for i in range(12):  # light rays that turn slowly behind the figure
+            a = t * 0.12 + i * math.pi / 6
+            d.polygon([(W / 2, 1250)] + [(W / 2 + 2200 * math.cos(a + s), 1250 + 2200 * math.sin(a + s))
+                                         for s in (-0.09, 0.09)], fill=mix(self.bottom, self.accent, 0.13))
         label = "WAS WÄRE, WENN …?" if self.f.kind == "whatif" else "WUSSTEST DU …?"
-        d.text(((W - d.textlength(label, font=self.f_label)) / 2, 200), label, font=self.f_label,
-               fill=self.accent, stroke_width=4, stroke_fill=(0, 0, 0))
+        waiting = t < self.reveal
+        f_label, y_label = (self.f_title, 330) if waiting else (self.f_label, 200)
+        d.text(((W - d.textlength(label, font=f_label)) / 2, y_label), label, font=f_label,
+               fill=self.accent, stroke_width=6, stroke_fill=(0, 0, 0))
         y = 320
-        for ln in wrap(d, self.f.title, self.f_title, W - 160)[:3]:
+        for ln in wrap(d, self.f.title, self.f_title, W - 160)[:3] if not waiting else []:
             d.text(((W - d.textlength(ln, font=self.f_title)) / 2, y), ln, font=self.f_title,
                    fill=WHITE, stroke_width=6, stroke_fill=(0, 0, 0))
             y += 110
@@ -135,7 +143,13 @@ class StoryRenderer:
         d.rounded_rectangle([140, 1640, W - 140, 1656], radius=8, fill=mix(self.bottom, (0, 0, 0), 0.4))
         d.rounded_rectangle([140, 1640, 140 + (W - 280) * min(1, t / dur), 1656], radius=8, fill=self.accent)
         fx.hook(img, t, hook_text(self.f), 820 if self.mascot else 1000, mix(self.accent, (0, 0, 0), 0.25), font)
-        return fx.punch(img, t, fx.HOOK_LEN)
+        if t < fx.HOOK_LEN + 0.45 or 0 <= t - self.reveal <= 0.45:
+            return fx.punch(img, t, fx.HOOK_LEN if t < self.reveal or not self.reveal else self.reveal)
+        since = min((t - b for b in self.beats if b <= t), default=9)
+        if since < 0.5:
+            k = 0.05 * (1 - since / 0.5) ** 2
+            img = img.resize((W, H), Image.BILINEAR, box=(W * k / 2, H * k / 2, W * (1 - k / 2), H * (1 - k / 2)))
+        return img
 
 
 def make_video(fact: Fact, words: list[Word], audio: str, audio_len: float, out: str) -> None:
@@ -145,9 +159,13 @@ def make_video(fact: Fact, words: list[Word], audio: str, audio_len: float, out:
     mascot = Mascot(fact.title, dur, outro)
     r = StoryRenderer(fact, mascot if mascot.files else None)
     caps = chunks(words)
+    ends = [i for i, w in enumerate(words[:-1]) if w.text[-1:] in ".!?"]
+    r.beats = [words[i + 1].start for i in ends]
+    if fact.kind == "fact" and r.beats:
+        r.reveal = r.beats[0]  # the title would give the answer away before the question is asked
     effects = out + ".sfx.wav"
-    fx.sfx(dur, effects, [("whoosh", 0.0), ("pop", fx.HOOK_LEN)])
+    fx.sfx(dur, effects, [("whoosh", 0.0), ("pop", fx.HOOK_LEN)] + [("thud", r.reveal)] * bool(r.reveal))
     try:
-        fx.encode(lambda k: r.frame(k / FPS, dur, caps), int(dur * FPS), W, H, FPS, audio, effects, dur, out)
+        fx.encode(lambda k: r.frame(k / FPS, dur, caps), int(dur * FPS), W, H, FPS, audio, effects, dur, out, "fuchs.mp3")
     finally:
         mascot.close()

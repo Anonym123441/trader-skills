@@ -18,6 +18,7 @@ from .voice import Word
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clips", "grusel")
 CLIP_LEN = 5.1
+SCARY = ("flur_schreck", "schatten_naeher", "schatten_weg", "bibliothek_geheim", "dachboden_truhe")
 ACCENT = (150, 120, 255)
 Line = tuple[str, str]
 
@@ -213,9 +214,14 @@ def sound(plan: list[tuple[str, float, float]], duration: float, out: str) -> No
                      f"afade=t=out:st={max(0.0, length - 0.3):.3f}:d=0.3,volume=0.3,"
                      f"adelay={int(a * 1000)}:all=1[a{i}]")
         names.append(f"[a{i}]")
+    booms = out + ".boom.wav"  # a deep thud when a scary scene starts
+    fx.sfx(duration, booms, [("thud", a) for scene, a, _ in plan if scene in SCARY or a == 0])
+    cmd += ["-i", booms]
+    names.append(f"[{len(names)}:a]")
     graph.append("".join(names) + f"amix=inputs={len(names)}:duration=longest:normalize=0,apad[a]")
     cmd += ["-filter_complex", ";".join(graph), "-map", "[a]", "-t", f"{duration:.2f}", "-ar", "44100", out]
     subprocess.run(cmd, check=True)
+    os.remove(booms)
 
 
 class Renderer:
@@ -223,6 +229,9 @@ class Renderer:
         find_font_dir()
         self.story, self.part, self.plan, self.dur = story, part, list(plan), dur
         self.caps = chunks(words)
+        self.cut = 0.0
+        # part 1 ends with a big pointer to part 2 ("Teil zwei findest du auf meinem Profil.")
+        self.pointer = words[-7].start if part == 1 and len(words) > 7 else None
         self.f_title, self.f_part, self.f_cap = font("Black", 62), font("Black", 54), font("Black", 88)
         self.proc: subprocess.Popen | None = None
         self.last: Image.Image | None = None
@@ -231,6 +240,7 @@ class Renderer:
         if self.plan and t >= self.plan[0][1]:
             self.close()
             scene, a, b = self.plan.pop(0)
+            self.cut = a
             self.proc = subprocess.Popen(
                 ["ffmpeg", "-loglevel", "fatal", "-i", os.path.join(DIR, scene + ".mp4"), "-vf",
                  f"setpts={speed(b - a):.4f}*PTS,fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,"
@@ -238,7 +248,12 @@ class Renderer:
         data = self.proc.stdout.read(W * H * 3)
         if len(data) == W * H * 3:
             self.last = Image.frombytes("RGB", (W, H), data)
-        return self.last.copy()
+        since = t - self.cut
+        k = min(0.08, 0.013 * since)  # slow push in, so the picture never stands still
+        img = self.last.resize((W, H), Image.BILINEAR, box=(W * k / 2, H * k / 2, W * (1 - k / 2), H * (1 - k / 2)))
+        if self.cut and since < 0.12:  # short flash on the cut
+            img = Image.blend(img, Image.new("RGB", (W, H), (205, 215, 255)), 0.5 * (1 - since / 0.12))
+        return img
 
     def close(self) -> None:
         if self.proc:
@@ -260,11 +275,21 @@ class Renderer:
         w = d.textlength(label, font=self.f_part)
         d.rounded_rectangle([(W - w) / 2 - 34, y + 14, (W + w) / 2 + 34, y + 92], radius=24, fill=ACCENT)
         d.text(((W - w) / 2, y + 20), label, font=self.f_part, fill=WHITE, stroke_width=5, stroke_fill=(0, 0, 0))
-        if t >= fx.HOOK_LEN or self.part == 2:
+        if self.pointer and t >= self.pointer:
+            self._pointer(d, t - self.pointer)
+        elif t >= fx.HOOK_LEN or self.part == 2:
             self._captions(d, t)
         if self.part == 1:
             fx.hook(img, t, self.story.hook, 1400, ACCENT, font)
         return img
+
+    def _pointer(self, d: ImageDraw.ImageDraw, since: float) -> None:
+        size = int(108 * (1 + 0.5 * max(0.0, 1 - since / 0.2)))
+        f, y = font("Black", size), 1340
+        for ln, color in (("TEIL 2", GOLD), ("AUF MEINEM PROFIL", WHITE)):
+            f = f if ln == "TEIL 2" else font("Black", int(size * 0.72))
+            d.text(((W - d.textlength(ln, font=f)) / 2, y), ln, font=f, fill=color, stroke_width=9, stroke_fill=(0, 0, 0))
+            y += int(size * 1.1)
 
     def _captions(self, d: ImageDraw.ImageDraw, t: float) -> None:
         cur = None
@@ -295,6 +320,6 @@ def make_video(story: Story, part: int, words: list[Word], audio: str, audio_len
     sound(plan, dur, noises)
     r = Renderer(story, part, plan, words, dur)
     try:
-        fx.encode(r.frame, int(dur * FPS), W, H, FPS, audio, noises, dur, out)
+        fx.encode(r.frame, int(dur * FPS), W, H, FPS, audio, noises, dur, out, "spuk.mp3")
     finally:
         r.close()

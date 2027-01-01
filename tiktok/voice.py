@@ -63,7 +63,7 @@ def speak(text: str, out_mp3: str, voice: str | None = None) -> list[Word]:
 EDGE_VOICE = "de-DE-ConradNeural"
 
 
-def speak_edge(text: str, out_mp3: str, voice: str | None = None) -> list[Word]:
+def speak_edge(text: str, out_mp3: str, voice: str | None = None, rate: str = "+8%", pitch: str = "+0Hz") -> list[Word]:
     """Free Microsoft neural voice (edge-tts), also with word timings."""
     import asyncio
 
@@ -73,7 +73,7 @@ def speak_edge(text: str, out_mp3: str, voice: str | None = None) -> list[Word]:
 
     async def run():
         comm = edge_tts.Communicate(text, voice or os.environ.get("EDGE_VOICE") or EDGE_VOICE,
-                                    rate="+8%", boundary="WordBoundary")
+                                    rate=rate, pitch=pitch, boundary="WordBoundary")
         with open(out_mp3, "wb") as f:
             async for chunk in comm.stream():
                 if chunk["type"] == "audio":
@@ -94,7 +94,7 @@ def _punctuate(words: list[Word], text: str) -> list[Word]:
     return [Word(tok, w.start, w.end) for tok, w in zip(tokens, words)]
 
 
-def speak_any(text: str, out_mp3: str, engine: str = "elevenlabs") -> list[Word]:
+def speak_any(text: str, out_mp3: str, engine: str = "elevenlabs", **edge) -> list[Word]:
     if engine == "edge":
-        return speak_edge(text, out_mp3)
+        return speak_edge(text, out_mp3, **edge)
     return speak(text, out_mp3)

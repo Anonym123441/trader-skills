@@ -49,7 +49,7 @@ def build_grusel(args) -> tuple[str, str]:
     os.makedirs(args.out, exist_ok=True)
     stem = f"{args.out}/{args.date or date.today().isoformat()}-grusel-{n}"
     engine = args.tts or os.environ.get("STORY_TTS") or "edge"
-    words = voice.speak_any(text, stem + ".mp3", engine)
+    words = voice.speak_any(text, stem + ".mp3", engine, rate="+2%", pitch="-8Hz")  # calmer and deeper
     grusel.make_video(story, part, words, stem + ".mp3", render.audio_length(stem + ".mp3"), stem + ".mp4")
     print(f"video: {stem}.mp4 (voice: {engine})")
     return stem + ".mp4", grusel.caption(story, part)
