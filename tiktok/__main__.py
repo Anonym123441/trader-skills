@@ -149,8 +149,12 @@ def main(argv: list[str] | None = None) -> int:
         path, cap = build(args)
         if args.send:
             from .telegram import send_video
-            send_video(path, cap)
-            print("sent to telegram")
+            try:
+                send_video(path, cap)
+                print("sent to telegram")
+            except Exception as e:  # noqa: BLE001
+                # Only the owner's copy: a slow Telegram must not stop the posts below.
+                print(f"Telegram ERROR: {type(e).__name__}", file=sys.stderr)
         if args.post and (os.environ.get("BUFFER_API_KEY") or os.environ.get("TIKTOK_CLIENT_SECRET")):
             post_tiktok(args, path, cap)
         if args.post and args.kind == "grusel":

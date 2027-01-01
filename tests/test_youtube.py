@@ -100,3 +100,18 @@ def test_stats_shows_only_public_videos(monkeypatch):
     monkeypatch.setattr(youtube.requests, "get", lambda url, **kw: Reply({"items": replies[url.rsplit("/", 1)[1]]}))
     text = youtube.stats("t")
     assert "Abonnenten 3" in text and "7 Aufrufe" in text and "Offen" in text and "Geheim" not in text
+
+
+def test_slow_telegram_does_not_stop_the_posts(monkeypatch):
+    from tiktok import __main__ as cli, telegram
+    posted = []
+
+    def slow(*a):
+        raise TimeoutError("slow")
+    monkeypatch.setenv("BUFFER_API_KEY", "k")
+    monkeypatch.setattr(cli, "build", lambda args: ("v.mp4", "c"))
+    monkeypatch.setattr(telegram, "send_video", slow)
+    monkeypatch.setattr(cli, "post_tiktok", lambda *a: posted.append("tiktok"))
+    monkeypatch.setattr(cli, "post_youtube", lambda *a: posted.append("youtube"))
+    assert cli.main(["grusel", "--index", "1", "--send", "--post"]) == 0
+    assert posted == ["tiktok", "youtube"]
