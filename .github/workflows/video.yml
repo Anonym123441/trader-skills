@@ -8,7 +8,7 @@ on:
       kind:
         description: "Welche Videos?"
         type: choice
-        options: [auto, beide, finanzen, geschichten, grusel]
+        options: [auto, beide, finanzen, fuchs, grusel]
         default: auto  # only what is due; the others make a video right away
 concurrency: video
 permissions:
@@ -104,7 +104,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          BUFFER_CHANNEL_GESCHICHTEN: ${{ vars.BUFFER_CHANNEL_GESCHICHTEN }}
+          BUFFER_CHANNEL_FUCHS: ${{ vars.BUFFER_CHANNEL_FUCHS }}
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY }}

@@ -126,7 +126,7 @@ def check() -> str:
     if not found:
         return "Buffer: Schlüssel funktioniert, aber es ist kein TikTok-Kanal verbunden."
     lines = ["Buffer: Schlüssel funktioniert. TikTok-Kanäle:", *(f"- {c['name']}" for c in found)]
-    for account in ("finanzen", "geschichten"):
+    for account in ("finanzen", "geschichten", "fuchs"):
         wanted = os.environ.get(f"BUFFER_CHANNEL_{account.upper()}", "").strip()
         lines.append(f"{account}: " + (find_channel(wanted, found)["name"] if wanted else "noch kein Kanal eingetragen"))
     return "\n".join(lines)

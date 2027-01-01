@@ -6,7 +6,7 @@ import os
 import sys
 from datetime import date
 
-from . import finance, prices, render, voice
+from . import finance, prices, render, schedule, voice
 
 
 def find_asset(name: str) -> finance.Asset:
@@ -103,7 +103,7 @@ def _notify(text: str) -> None:
 def post_tiktok(args, path: str, cap: str) -> None:
     from . import buffer, poster
     poster = buffer if buffer.enabled() else poster  # never both, or videos would appear twice
-    account = "finanzen" if args.kind == "finance" else "geschichten"
+    account = schedule.ACCOUNT[args.kind]
     try:
         status = poster.post(account, path, cap)
     except Exception as e:  # noqa: BLE001

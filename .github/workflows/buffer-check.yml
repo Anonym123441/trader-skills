@@ -19,6 +19,7 @@ jobs:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           BUFFER_CHANNEL_FINANZEN: ${{ vars.BUFFER_CHANNEL_FINANZEN }}
           BUFFER_CHANNEL_GESCHICHTEN: ${{ vars.BUFFER_CHANNEL_GESCHICHTEN }}
+          BUFFER_CHANNEL_FUCHS: ${{ vars.BUFFER_CHANNEL_FUCHS }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m tiktok.buffer check

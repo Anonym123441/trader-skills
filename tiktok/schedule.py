@@ -17,15 +17,16 @@ from zoneinfo import ZoneInfo
 BERLIN = ZoneInfo("Europe/Berlin")
 TIMES = {
     "finance": ("09:15", "13:15", "17:15"),
-    "stories": ("09:00", "12:00", "15:00"),
+    "stories": ("09:00", "12:00", "15:00", "18:00", "20:30"),
     "grusel": ("18:00", "20:30"),  # part 1 and part 2 of one story
 }
-ACCOUNT = {"finance": "finanzen", "stories": "geschichten", "grusel": "geschichten"}
+# creanex1 is "geschichten" (haunted house); the fox has its own account.
+ACCOUNT = {"finance": "finanzen", "stories": "fuchs", "grusel": "geschichten"}
 GAP = timedelta(minutes=90)  # between two videos of one account when catching up
 LAST = "22:30"  # nothing is posted later than this
 # First topics: the facts added on 2027-01-01, and the finance topic the old daily formula had reached.
 FIRST = {"finance": date(2027, 1, 1).toordinal() * 3, "stories": 59, "grusel": 0}
-KINDS = {"grusel": ("grusel",), "finanzen": ("finance",), "geschichten": ("stories",), "beide": ("finance", "stories")}
+KINDS = {"grusel": ("grusel",), "finanzen": ("finance",), "fuchs": ("stories",), "beide": ("finance", "stories")}
 
 
 def plan(state: dict, now: datetime, kind: str = "auto") -> dict[str, int]:
