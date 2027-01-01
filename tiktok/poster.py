@@ -39,11 +39,11 @@ def _git(*args: str, data: bytes | None = None) -> str:
     return r.stdout.decode().strip()
 
 
-def _openssl(decrypt: bool, data: bytes) -> bytes:
+def _openssl(decrypt: bool, data: bytes, secret: str | None = None) -> bytes:
     cmd = ["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-salt", "-a", "-A", "-pass", "env:TT_PASS"]
     if decrypt:
         cmd.append("-d")
-    env = dict(os.environ, TT_PASS=_secret())
+    env = dict(os.environ, TT_PASS=secret or _secret())
     return subprocess.run(cmd, input=data, capture_output=True, check=True, env=env).stdout
 
 
@@ -55,7 +55,7 @@ def _fetch() -> str | None:
         return None
 
 
-def load(account: str) -> dict | None:
+def load(account: str, secret: str | None = None) -> dict | None:
     head = _fetch()
     if not head:
         return None
@@ -63,11 +63,11 @@ def load(account: str) -> dict | None:
         blob = _git("show", f"{head}:{account}.enc").encode()
     except subprocess.CalledProcessError:
         return None
-    return json.loads(_openssl(True, blob))
+    return json.loads(_openssl(True, blob, secret))
 
 
-def save(account: str, tokens: dict) -> None:
-    blob = _openssl(False, json.dumps(tokens).encode())
+def save(account: str, tokens: dict, secret: str | None = None) -> None:
+    blob = _openssl(False, json.dumps(tokens).encode(), secret)
     for attempt in range(5):
         head = _fetch()
         entries = {}
@@ -86,7 +86,7 @@ def save(account: str, tokens: dict) -> None:
             return
         except subprocess.CalledProcessError:
             time.sleep(2 + attempt * 3)
-    raise RuntimeError("could not save the TikTok token")
+    raise RuntimeError("could not save the login token")
 
 
 def _token_call(data: dict) -> dict:

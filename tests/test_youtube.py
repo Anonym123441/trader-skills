@@ -1,0 +1,70 @@
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tiktok import poster, youtube  # noqa: E402
+
+
+class Reply:
+    def __init__(self, body, status=200, headers=None):
+        self.body, self.status_code, self.headers, self.content = body, status, headers or {}, b"x"
+
+    def json(self):
+        return self.body
+
+
+@pytest.fixture
+def google(monkeypatch):
+    monkeypatch.setenv("YOUTUBE_CLIENT_ID", "id")
+    monkeypatch.setenv("YOUTUBE_CLIENT_SECRET", "geheim")
+    g = {"polls": 0, "calls": [], "privacy": "public", "store": {}}
+
+    def post(url, **kw):
+        g["calls"].append((url, kw))
+        if url.endswith("/device/code"):
+            return Reply({"device_code": "d", "user_code": "ABC-DEF", "verification_url": "https://google.com/device",
+                          "interval": 5, "expires_in": 1800})
+        if url.endswith("/token"):
+            if kw["data"]["grant_type"] == "refresh_token":
+                return Reply({"access_token": "a"})
+            g["polls"] += 1
+            return Reply({"error": "authorization_pending"} if g["polls"] < 3 else
+                         {"access_token": "a", "refresh_token": "r"})
+        return Reply({}, headers={"Location": "https://upload"})
+
+    def get(url, **kw):
+        if url.endswith("/channels"):
+            return Reply({"items": [{"snippet": {"title": "Spukhaus Stories"}}]})
+        return Reply({"items": [{"status": {"privacyStatus": g["privacy"]}}]})
+
+    monkeypatch.setattr(youtube.requests, "post", post)
+    monkeypatch.setattr(youtube.requests, "get", get)
+    monkeypatch.setattr(youtube.requests, "put", lambda url, **kw: Reply({"id": "v1"}))
+    monkeypatch.setattr(poster, "save", lambda a, t, s: g["store"].update({a: poster._openssl(False, str(t).encode(), s)}))
+    monkeypatch.setattr(poster, "load", lambda a, s: eval(poster._openssl(True, g["store"][a], s)) if a in g["store"] else None)
+    return g
+
+
+def test_connect_and_post(google, tmp_path, capsys):
+    said = []
+    assert youtube.connect(said.append, sleep=lambda s: None) == "Spukhaus Stories"
+    assert "ABC-DEF" in said[0] and "ABC-DEF" not in capsys.readouterr().out
+    video = tmp_path / "v.mp4"
+    video.write_bytes(b"x")
+    assert "öffentlich" in youtube.post(str(video), "T", "D", sleep=lambda s: None)
+    status = google["calls"][-1][1]["json"]["status"]
+    assert status["privacyStatus"] == "public" and status["containsSyntheticMedia"] is True
+    google["privacy"] = "private"
+    assert "gesperrt" in youtube.post(str(video), "T", "D", sleep=lambda s: None)
+
+
+def test_not_connected(google):
+    with pytest.raises(RuntimeError, match="noch nicht verbunden"):
+        youtube.access_token()
+
+
+def test_google_error_is_readable():
+    with pytest.raises(RuntimeError, match="403 zu viel .quotaExceeded."):
+        youtube._checked(Reply({"error": {"message": "zu viel", "errors": [{"reason": "quotaExceeded"}]}}, 403))
