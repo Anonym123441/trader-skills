@@ -3,6 +3,11 @@ on:
   schedule:
     # GitHub starts these late or not at all, so it is asked often. tiktok/schedule.py decides what is due.
     - cron: "8,23,38,53 7-21 * * *"
+  # The trader workflow is started punctually every 10 minutes, so each of its runs also asks what is due.
+  workflow_run:
+    workflows: [trader]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       kind:
