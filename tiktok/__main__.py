@@ -28,7 +28,7 @@ def build_story(args) -> tuple[str, str]:
     from . import stories
     day = date.fromisoformat(args.date) if args.date else date.today()
     slot = pick_slot(args)
-    fact = stories.FACTS[args.index % len(stories.FACTS)] if args.index is not None else stories.fact_for(day, slot)
+    fact = stories.by_number(args.index) if args.index is not None else stories.fact_for(day, slot)
     text = " ".join(stories.script(fact))
     print(text)
     os.makedirs(args.out, exist_ok=True)

@@ -6,7 +6,7 @@ import math
 from PIL import Image, ImageDraw
 
 from . import fx
-from .facts import FACTS, Fact
+from .facts import FACTS, WHAT_IFS, Fact
 from .mascot import Mascot
 from .render import FPS, GOLD, H, W, WHITE, chunks, find_font_dir, font, mix
 from .voice import Word
@@ -22,10 +22,21 @@ PALETTES = {  # top colour, bottom colour, accent
 }
 DEFAULT_PALETTE = ((10, 15, 40), (35, 40, 90), (96, 165, 250))
 HOOKS = ["DAS GLAUBT\nDIR KEINER!", "VERRÜCKT,\nABER WAHR!", "DAS WUSSTEST\nDU NICHT!", "KRASS, ODER?"]
+WHATIF_HOOKS = ["STELL DIR\nDAS MAL VOR!", "WAS WÜRDE\nPASSIEREN?", "DAS ENDE\nÜBERRASCHT!"]
+FIRST_NEW = 59  # running number (and fact) at which the mix of both formats starts
 
 
 def hook_text(f: Fact) -> str:
-    return HOOKS[sum(map(ord, f.title)) % len(HOOKS)]
+    hooks = WHATIF_HOOKS if f.kind == "whatif" else HOOKS
+    return hooks[sum(map(ord, f.title)) % len(hooks)]
+
+
+def by_number(n: int) -> Fact:
+    """Topic for a running number: of five videos, the 2nd and 4th are "Was wäre, wenn …?"."""
+    block, pos = divmod(n - FIRST_NEW, 5)
+    if pos in (1, 3):
+        return WHAT_IFS[(block * 2 + pos // 2) % len(WHAT_IFS)]
+    return FACTS[(FIRST_NEW + block * 3 + pos // 2) % len(FACTS)]
 
 
 def fact_for(day, slot: int = 0) -> Fact:
@@ -33,10 +44,14 @@ def fact_for(day, slot: int = 0) -> Fact:
 
 
 def script(f: Fact) -> list[str]:
-    return [f"Wusstest du, dass {f.text}", "Folg mir für mehr!"]
+    start = "Was wäre, wenn" if f.kind == "whatif" else "Wusstest du, dass"
+    return [f"{start} {f.text}", "Folg mir für mehr!"]
 
 
 def caption(f: Fact) -> str:
+    if f.kind == "whatif":
+        return (f"Was wäre, wenn …? 🤔 {f.title}\n"
+                f"#waswärewenn #wissen #lernenmittiktok #fy #{f.tag}")
     return (f"Wusstest du das? 🤯 {f.title}\n"
             f"#wusstestdu #fakten #lernenmittiktok #fy #{f.tag}")
 
@@ -78,7 +93,7 @@ class StoryRenderer:
             xx = x + 40 * math.sin(t * 0.7 + i)
             base = mix(self.top, self.bottom, max(0, min(1, yy / H)))
             d.ellipse([xx - r, yy - r, xx + r, yy + r], fill=mix(base, self.accent, 0.12))
-        label = "WUSSTEST DU …?"
+        label = "WAS WÄRE, WENN …?" if self.f.kind == "whatif" else "WUSSTEST DU …?"
         d.text(((W - d.textlength(label, font=self.f_label)) / 2, 200), label, font=self.f_label,
                fill=self.accent, stroke_width=4, stroke_fill=(0, 0, 0))
         y = 320

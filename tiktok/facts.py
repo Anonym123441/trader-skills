@@ -7,8 +7,9 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class Fact:
     title: str   # short, on screen
-    text: str    # spoken, after "Wusstest du, dass …"
+    text: str    # spoken, after "Wusstest du, dass …" or "Was wäre, wenn …"
     tag: str     # hashtag
+    kind: str = "fact"  # or "whatif"
 
 
 FACTS = [
@@ -173,4 +174,58 @@ FACTS = [
     Fact("Goldmedaillen sind aus Silber", "olympische Goldmedaillen fast nur aus Silber bestehen? Vorgeschrieben sind nur mindestens sechs Gramm Gold als Überzug. Die letzte aus reinem Gold gab es neunzehnhundertzwölf.", "wissen"),
     Fact("Mario hieß anders", "Super Mario am Anfang gar nicht Mario hieß? In Donkey Kong nannte man ihn neunzehnhunderteinundachtzig noch Jumpman. Und er war kein Klempner, sondern Zimmermann.", "gaming"),
     Fact("Der Creeper war ein Fehler", "der Creeper aus Minecraft durch einen Fehler entstanden ist? Der Entwickler wollte eigentlich ein Schwein bauen. Dabei vertauschte er Höhe und Länge, und das Ergebnis gefiel ihm.", "gaming"),
+]
+
+# "Was wäre, wenn …?": same form, the text continues that question.
+WHAT_IFS = [
+    Fact("Die Erde bleibt stehen", "die Erde plötzlich aufhören würde, sich zu drehen? Alles, was nicht fest verankert ist, würde weiterfliegen, am Äquator mit über sechzehnhundert Kilometern pro Stunde. Danach wäre ein halbes Jahr Tag und ein halbes Jahr Nacht.", "weltall", "whatif"),
+    Fact("Der Mond verschwindet", "der Mond einfach verschwinden würde? Ebbe und Flut wären viel schwächer, und die Nächte richtig dunkel. Auf lange Sicht würde die Erde taumeln, und unser Klima käme durcheinander.", "weltall", "whatif"),
+    Fact("Die Sonne geht aus", "die Sonne plötzlich ausgehen würde? Gut acht Minuten lang würdest du nichts merken. Dann würde es dunkel, und nach etwa einer Woche läge die Erde im Schnitt schon unter null Grad.", "weltall", "whatif"),
+    Fact("Alle Bienen sterben aus", "alle Bienen aussterben würden? Viele Pflanzen könnten sich kaum noch vermehren. Brot gäbe es weiterhin, aber Äpfel, Kirschen und Mandeln würden selten und richtig teuer.", "tiere", "whatif"),
+    Fact("Dinosaurier leben noch", "die Dinosaurier nie ausgestorben wären? Säugetiere wären wahrscheinlich klein geblieben und hätten sich weiter versteckt. Uns Menschen gäbe es dann vermutlich gar nicht.", "tiere", "whatif"),
+    Fact("Du fällst durch die Erde", "du durch ein Loch mitten durch die Erde fallen könntest? Ohne Luft und Hitze wärst du nach etwa zweiundvierzig Minuten auf der anderen Seite. Dann würdest du wieder zurückfallen, immer hin und her.", "weltall", "whatif"),
+    Fact("Ohne Schlaf", "du einfach nicht mehr schlafen würdest? Schon nach einem Tag reagierst du wie jemand mit Alkohol im Blut. Nach einigen Tagen siehst du Dinge, die gar nicht da sind.", "körper", "whatif"),
+    Fact("Alles Eis schmilzt", "das ganze Eis der Erde schmelzen würde? Das Meer würde um etwa siebzig Meter steigen. Hamburg, Bremen und große Teile von Berlin lägen dann unter Wasser.", "natur", "whatif"),
+    Fact("Ohne Schwerkraft", "es fünf Sekunden lang keine Schwerkraft gäbe? Du würdest beim nächsten Schritt einfach abheben. Auch Autos, Meere und Luft hätten keinen Halt mehr, und danach würde alles wieder herunterkrachen.", "weltall", "whatif"),
+    Fact("Kein Strom mehr", "auf der ganzen Welt der Strom ausfallen würde? Nach kurzer Zeit gäbe es kein Netz und kein Internet mehr. Nach wenigen Tagen würden auch Wasser, Benzin und Essen knapp.", "technik", "whatif"),
+    Fact("Das Internet ist weg", "das Internet für einen Tag ausfallen würde? Viele Kassen, Banken und Lieferungen stünden still. Der Schaden ginge wahrscheinlich weltweit in die Milliarden.", "technik", "whatif"),
+    Fact("Die Erde wäre ein Würfel", "die Erde ein Würfel wäre? Das Wasser würde sich in der Mitte jeder Seite sammeln. Die Ecken wären riesige Berge, so hoch, dass du dort keine Luft mehr bekommen würdest.", "weltall", "whatif"),
+    Fact("Saturnringe um die Erde", "die Erde Ringe hätte wie der Saturn? Sie würden nachts hell leuchten und sich quer über den Himmel ziehen. In manchen Gegenden würden sie im Winter aber auch die Sonne verdecken.", "weltall", "whatif"),
+    Fact("Ameisen so groß wie Hunde", "Ameisen so groß wären wie Hunde? Ihre dünnen Beine könnten das Gewicht kaum tragen. Und sie würden ersticken, weil sie keine Lunge haben, sondern nur kleine Atemröhren.", "tiere", "whatif"),
+    Fact("Nur noch Wasser trinken", "du ab heute nur noch Wasser trinken würdest? Du würdest jede Menge Zucker sparen. Deine Zähne würden sich freuen, und nach ein paar Wochen schmeckt dir Limo vielleicht viel zu süß.", "körper", "whatif"),
+    Fact("Menschen könnten fliegen", "Menschen Flügel hätten und fliegen könnten? Deine Flügel müssten mehrere Meter breit sein. Und deine Brustmuskeln wären so riesig, dass du kein normales T-Shirt mehr anziehen könntest.", "körper", "whatif"),
+    Fact("Zwei Monde", "die Erde zwei Monde hätte? Die Gezeiten wären komplizierter und manchmal viel stärker. Häfen und Küstenstädte müssten ganz anders gebaut werden, und die Nächte wären heller.", "weltall", "whatif"),
+    Fact("Ohne Mücken", "es keine Mücken mehr gäbe? Hunderttausende Menschen im Jahr würden nicht mehr an Malaria sterben. Viele Vögel, Fledermäuse und Fische müssten sich aber neues Futter suchen.", "tiere", "whatif"),
+    Fact("Auf dem Mars leben", "du auf dem Mars leben würdest? Dort wiegst du nur gut ein Drittel und könntest viel höher springen. Ohne Raumanzug würdest du aber in kurzer Zeit das Bewusstsein verlieren.", "weltall", "whatif"),
+    Fact("Der Yellowstone bricht aus", "der Supervulkan im Yellowstone ausbrechen würde? Asche würde große Teile der USA bedecken. Auf der ganzen Welt könnte es jahrelang kälter werden. Zum Glück ist das sehr unwahrscheinlich.", "natur", "whatif"),
+    Fact("Du reist mit Lichtgeschwindigkeit", "du fast so schnell wie das Licht reisen könntest? Für dich würde die Zeit langsamer vergehen als auf der Erde. Bei deiner Rückkehr wären deine Freunde vielleicht schon alt.", "weltall", "whatif"),
+    Fact("Die Haie verschwinden", "alle Haie verschwinden würden? Ihre Beutetiere könnten sich stark vermehren und andere Arten wegfressen. Am Ende würden vielleicht sogar Korallenriffe und Seegraswiesen leiden.", "tiere", "whatif"),
+    Fact("Doppelte Schwerkraft", "die Schwerkraft plötzlich doppelt so stark wäre? Du würdest doppelt so viel wiegen und wärst schon nach ein paar Treppen fertig. Dein Herz müsste viel stärker pumpen.", "körper", "whatif"),
+    Fact("Ohne Plastik", "es ab morgen kein Plastik mehr gäbe? Dein Handy, viele Kleidungsstücke und fast jedes Auto könnte man so nicht mehr bauen. Auch Krankenhäuser hätten ein riesiges Problem.", "technik", "whatif"),
+    Fact("Ein schwarzes Loch statt Sonne", "die Sonne ein schwarzes Loch mit gleicher Masse wäre? Die Erde würde nicht eingesaugt, sondern ganz normal weiter um sie kreisen. Es wäre nur dunkel und furchtbar kalt.", "weltall", "whatif"),
+    Fact("Tiere könnten sprechen", "Tiere plötzlich sprechen könnten? Deine Katze würde sich wohl über das Futter beschweren. Und wir müssten ganz neu überlegen, wie wir mit Kühen, Schweinen und Hühnern umgehen.", "tiere", "whatif"),
+    Fact("Ohne Salz im Meer", "im Meer kein Salz mehr wäre? Die meisten Meerestiere würden sterben. Auch große Meeresströmungen kämen durcheinander, und damit das Wetter auf der ganzen Welt.", "natur", "whatif"),
+    Fact("Du kannst alles behalten", "du nie wieder etwas vergessen würdest? Prüfungen wären ein Kinderspiel. Aber du würdest dich auch an jeden peinlichen Moment ganz genau erinnern. Vergessen hilft deinem Gehirn nämlich.", "körper", "whatif"),
+    Fact("Ein Tag mit 48 Stunden", "ein Tag achtundvierzig Stunden hätte? Tagsüber würde es viel heißer und nachts viel kälter. Und deine innere Uhr käme nicht mit, denn sie ist auf ungefähr vierundzwanzig Stunden eingestellt.", "natur", "whatif"),
+    Fact("Ohne Bäume", "alle Bäume der Erde verschwinden würden? Es gäbe mehr Hitze, mehr Überschwemmungen und viel weniger Regen an Land. Der größte Teil der Tiere und Pflanzen an Land würde seine Heimat verlieren.", "natur", "whatif"),
+    Fact("Ein Asteroid kommt", "ein zehn Kilometer großer Asteroid auf die Erde stürzen würde? So einer hat wohl das Ende der Dinosaurier ausgelöst. Staub und Ruß würden die Sonne für lange Zeit verdunkeln.", "weltall", "whatif"),
+    Fact("Regen aus Limonade", "es Limonade regnen würde? Alles wäre klebrig, und überall gäbe es Ameisen und Wespen. Pflanzen würden eingehen, weil ihnen der viele Zucker das Wasser entzieht.", "natur", "whatif"),
+    Fact("Ohne Knochen", "du keine Knochen hättest? Du würdest wie ein nasser Sack zusammenfallen und könntest kaum atmen. Kraken kommen ohne Knochen klar, weil das Wasser sie trägt.", "körper", "whatif"),
+    Fact("Ohne Jupiter", "es den Jupiter nicht gäbe? Seine Schwerkraft lenkt viele Kometen um, manche weg von uns und manche zu uns hin. Forscher streiten bis heute, ob wir ohne ihn sicherer wären.", "weltall", "whatif"),
+    Fact("Alle springen gleichzeitig", "alle Menschen gleichzeitig hochspringen würden? Die Erde würde sich praktisch gar nicht bewegen. Sie ist rund zehn Billionen Mal schwerer als alle Menschen zusammen.", "wissen", "whatif"),
+    Fact("Du triffst einen Neandertaler", "du einen Neandertaler treffen würdest? Er wäre kleiner, aber viel kräftiger als du. Und vielleicht wärt ihr entfernt verwandt: Viele Menschen tragen noch ein bis zwei Prozent Neandertaler in sich.", "geschichte", "whatif"),
+    Fact("Das Römische Reich lebt noch", "es das Römische Reich heute noch gäbe? Vielleicht würden wir alle eine Art Latein sprechen. Ein Stück davon ist sowieso geblieben: Unsere Buchstaben und Monatsnamen kommen von den Römern.", "geschichte", "whatif"),
+    Fact("Ohne Buchdruck", "der Buchdruck nie erfunden worden wäre? Bücher würde man noch lange von Hand abschreiben. Nur reiche Leute könnten sie sich leisten, und neue Ideen würden sich viel langsamer verbreiten.", "geschichte", "whatif"),
+    Fact("Die Titanic verfehlt den Eisberg", "die Titanic den Eisberg verfehlt hätte? Sie wäre wohl ein normales Schiff geblieben, das heute kaum jemand kennt. Viele strenge Regeln für Rettungsboote wären erst später gekommen.", "geschichte", "whatif"),
+    Fact("Nur noch nachts wach", "alle Menschen nur noch nachts wach wären? Ohne Sonne würde uns Vitamin D fehlen. Wir bräuchten riesige Mengen Licht, und unsere Augen wären trotzdem viel schlechter als die einer Katze.", "körper", "whatif"),
+    Fact("Kein Sauerstoff für 5 Sekunden", "die Erde fünf Sekunden lang keinen Sauerstoff in der Luft hätte? Dein Atem würde das locker aushalten. Aber jedes Feuer würde sofort ausgehen, und Motoren würden stehen bleiben.", "wissen", "whatif"),
+    Fact("Ohne Farben", "du keine Farben mehr sehen könntest? Reife Bananen zu erkennen wäre plötzlich schwer. Eine kleine Gruppe Menschen lebt wirklich so, sie sehen nur Hell und Dunkel.", "körper", "whatif"),
+    Fact("Dein Handy im Jahr 1900", "du mit deinem Handy ins Jahr neunzehnhundert reisen würdest? Telefonieren ginge nicht, denn es gäbe kein Netz. Aber Kamera und Taschenrechner würden alle sprachlos machen, bis der Akku leer ist.", "technik", "whatif"),
+    Fact("Ohne Dünger", "es keinen künstlichen Dünger gäbe? Forscher schätzen, dass er fast die Hälfte der Menschheit miternährt. Ohne ihn bräuchten wir viel mehr Ackerland oder müssten ganz anders essen.", "wissen", "whatif"),
+    Fact("Katzen so groß wie Löwen", "deine Hauskatze so groß wäre wie ein Löwe? Dann wärst du vermutlich in ihrem Jagdrevier. Im Verhalten sind sich die beiden nämlich erstaunlich ähnlich.", "tiere", "whatif"),
+    Fact("Die Erde doppelt so groß", "die Erde doppelt so breit wäre, aber genauso dicht? Du würdest doppelt so viel wiegen. Raketen kämen mit heutiger Technik kaum noch ins All, und Flugzeuge bräuchten viel mehr Kraft.", "weltall", "whatif"),
+    Fact("Du wohnst am Meeresgrund", "du am tiefsten Punkt des Meeres stehen würdest? Auf jedem Quadratzentimeter läge ungefähr eine Tonne Druck. Trotzdem leben dort unten kleine Krebse und Seegurken.", "natur", "whatif"),
+    Fact("Aliens antworten uns", "uns Außerirdische eine Nachricht schicken würden? Selbst vom nächsten Stern wäre sie über vier Jahre unterwegs. Auf eine Frage würdest du also mehr als acht Jahre auf die Antwort warten.", "weltall", "whatif"),
+    Fact("Nie mehr Zähne putzen", "du dir nie wieder die Zähne putzen würdest? Schon nach kurzer Zeit hättest du einen dicken Belag. Darin machen Bakterien aus Zucker Säure, und die frisst Löcher in deine Zähne.", "körper", "whatif"),
+    Fact("Roboter machen alles", "Roboter alle Arbeit übernehmen würden? Du hättest unendlich viel Freizeit. Die große Frage wäre nur, woher dann dein Geld kommt, und ob dir ohne Aufgabe nicht schnell langweilig wird.", "technik", "whatif"),
 ]

@@ -29,9 +29,12 @@ def test_normal_month():
     out = run(state, at(2, "00:00"), at(31, "23:59"), 15)
     per_day = Counter((k, t.date()) for k, _, t in out)
     assert all(per_day[("stories", d)] == 5 and per_day[("finance", d)] == 3 for d in {t.date() for *_, t in out})
-    for kind, size in (("stories", len(stories.FACTS)), ("finance", len(finance.topics()))):
-        topics = [n % size for k, n, _ in out if k == kind]
-        assert len(set(topics)) == len(topics)
+    topics = finance.topics()
+    used = [topics[n % len(topics)] for k, n, _ in out if k == "finance"]
+    assert len(set(used)) == len(used)
+    shown = [stories.by_number(n) for k, n, _ in out if k == "stories"][:125]  # 25 days
+    assert len({f.title for f in shown}) == 125
+    assert [f.kind for f in shown[:5]] == ["fact", "whatif", "fact", "whatif", "fact"]
 
 
 def test_late_runs_are_caught_up_with_a_gap():
