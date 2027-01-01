@@ -147,6 +147,8 @@ jobs:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           INDEX: ${{ needs.plan.outputs.grusel }}
         run: python -m tiktok grusel --index "$INDEX" --send --post --out videos
       - uses: actions/upload-artifact@v4

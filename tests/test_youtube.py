@@ -68,3 +68,22 @@ def test_not_connected(google):
 def test_google_error_is_readable():
     with pytest.raises(RuntimeError, match="403 zu viel .quotaExceeded."):
         youtube._checked(Reply({"error": {"message": "zu viel", "errors": [{"reason": "quotaExceeded"}]}}, 403))
+
+
+def test_haunted_house_goes_to_youtube_once(google, monkeypatch):
+    import argparse
+
+    from tiktok import __main__ as cli
+    sent, said = [], []
+    monkeypatch.setattr(youtube, "post", lambda path, title, cap: sent.append(title) or "ok")
+    monkeypatch.setattr(cli, "_notify", said.append)
+    cli.post_youtube(argparse.Namespace(index=0), "v.mp4", "c")  # the test upload already put this one there
+    assert not sent
+    cli.post_youtube(argparse.Namespace(index=1), "v.mp4", "c")
+    assert "Teil 2" in sent[0] and said == ["YouTube: ok"]
+
+    def broken(*a):
+        raise RuntimeError("kaputt")
+    monkeypatch.setattr(youtube, "post", broken)
+    cli.post_youtube(argparse.Namespace(index=2), "v.mp4", "c")  # must not stop the run
+    assert "FEHLER" in said[-1]

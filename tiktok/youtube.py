@@ -20,6 +20,7 @@ AUTH = "https://oauth2.googleapis.com"
 API = "https://www.googleapis.com"
 SCOPE = "https://www.googleapis.com/auth/youtube"  # the upload-only scope is not offered for this kind of login
 ACCOUNT = "youtube"
+UPLOADED = {0}  # running numbers that are already on the channel (the test of 2027-01-01)
 
 
 def _secret() -> str:
@@ -123,14 +124,18 @@ def post(path: str, title: str, description: str, sleep=time.sleep) -> str:
     return f"{words} https://youtube.com/shorts/{video}"
 
 
+def title(index: int) -> str:
+    from . import grusel
+    story, part = grusel.by_number(index)
+    return f"{story.title} – Teil {part} 👻 #shorts"
+
+
 def _test() -> str:
     import argparse
 
-    from . import grusel
     from .__main__ import build_grusel
     path, caption = build_grusel(argparse.Namespace(index=0, date=None, tts=None, out="videos"))
-    story, part = grusel.by_number(0)
-    return "YouTube-Test: " + post(path, f"{story.title} – Teil {part} 👻 #shorts", caption)
+    return "YouTube-Test: " + post(path, title(0), caption)
 
 
 if __name__ == "__main__":

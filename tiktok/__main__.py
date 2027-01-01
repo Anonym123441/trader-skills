@@ -117,6 +117,18 @@ def post_tiktok(args, path: str, cap: str) -> None:
         print(f"tiktok {account}: not connected")
 
 
+def post_youtube(args, path: str, cap: str) -> None:
+    from . import youtube
+    if args.index is None or args.index in youtube.UPLOADED or not youtube.enabled():
+        return
+    try:
+        _notify(f"YouTube: {youtube.post(path, youtube.title(args.index), cap)}")
+        print("youtube: uploaded")
+    except Exception as e:  # noqa: BLE001
+        print(f"YouTube ERROR: {type(e).__name__}", file=sys.stderr)
+        _notify(f"YouTube FEHLER: {e}")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tiktok")
     ap.add_argument("kind", choices=["finance", "stories", "grusel"])
@@ -141,6 +153,8 @@ def main(argv: list[str] | None = None) -> int:
             print("sent to telegram")
         if args.post and (os.environ.get("BUFFER_API_KEY") or os.environ.get("TIKTOK_CLIENT_SECRET")):
             post_tiktok(args, path, cap)
+        if args.post and args.kind == "grusel":
+            post_youtube(args, path, cap)
     except Exception as e:  # noqa: BLE001
         print(f"ERROR: {e}", file=sys.stderr)
         if args.send and os.environ.get("TELEGRAM_BOT_TOKEN"):
