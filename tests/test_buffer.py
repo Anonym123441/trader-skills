@@ -98,7 +98,7 @@ def test_unknown_status_does_not_post_again(fake, video):
 
 def test_buffer_replaces_the_direct_upload(fake, video, monkeypatch):
     monkeypatch.setattr(poster, "post", lambda *a: pytest.fail("direct upload used"))
-    app.post_tiktok(argparse.Namespace(kind="stories"), video, "Hi")
+    app.post_tiktok(argparse.Namespace(kind="grusel"), video, "Hi")
     app.post_tiktok(argparse.Namespace(kind="finance"), video, "Hi")
     assert len(creates(fake)) == 1
 
