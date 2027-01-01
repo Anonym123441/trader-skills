@@ -1,6 +1,6 @@
 """Decides which videos are due, so late or skipped GitHub runs are caught up and nothing is posted twice.
 
-python -m tiktok.schedule --kind auto --state DIR    # writes finance=N / stories=N to $GITHUB_OUTPUT
+python -m tiktok.schedule --kind auto --state DIR    # writes finance=N / stories=N / grusel=N to $GITHUB_OUTPUT
 
 State (branch video-state, schedule.json), per kind: the day, the times already used today,
 the time of the last video, and `next`, the running number of the next topic.
@@ -17,13 +17,15 @@ from zoneinfo import ZoneInfo
 BERLIN = ZoneInfo("Europe/Berlin")
 TIMES = {
     "finance": ("09:15", "13:15", "17:15"),
-    "stories": ("09:00", "12:00", "15:00", "18:00", "20:30"),
+    "stories": ("09:00", "12:00", "15:00"),
+    "grusel": ("18:00", "20:30"),  # part 1 and part 2 of one story
 }
+ACCOUNT = {"finance": "finanzen", "stories": "geschichten", "grusel": "geschichten"}
 GAP = timedelta(minutes=90)  # between two videos of one account when catching up
 LAST = "22:30"  # nothing is posted later than this
 # First topics: the facts added on 2027-01-01, and the finance topic the old daily formula had reached.
-FIRST = {"finance": date(2027, 1, 1).toordinal() * 3, "stories": 59}
-KINDS = {"finanzen": ("finance",), "geschichten": ("stories",), "beide": ("finance", "stories")}
+FIRST = {"finance": date(2027, 1, 1).toordinal() * 3, "stories": 59, "grusel": 0}
+KINDS = {"grusel": ("grusel",), "finanzen": ("finance",), "geschichten": ("stories",), "beide": ("finance", "stories")}
 
 
 def plan(state: dict, now: datetime, kind: str = "auto") -> dict[str, int]:
@@ -39,7 +41,8 @@ def plan(state: dict, now: datetime, kind: str = "auto") -> dict[str, int]:
             s["day"], s["done"] = today, []
         if kind == "auto":
             due = [t for t in passed if t not in s["done"]]
-            waited = not s["last"] or now - datetime.fromisoformat(s["last"]) >= GAP
+            lasts = [state[o]["last"] for o in state if ACCOUNT[o] == ACCOUNT[k] and state[o]["last"]]
+            waited = all(now - datetime.fromisoformat(x) >= GAP for x in lasts)
             if not due or not waited or clock > LAST:
                 continue
             s["done"].append(due[0])

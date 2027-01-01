@@ -32,11 +32,11 @@ def hook_text(f: Fact) -> str:
 
 
 def by_number(n: int) -> Fact:
-    """Topic for a running number: of five videos, the 2nd and 4th are "Was wäre, wenn …?"."""
-    block, pos = divmod(n - FIRST_NEW, 5)
-    if pos in (1, 3):
-        return WHAT_IFS[(block * 2 + pos // 2) % len(WHAT_IFS)]
-    return FACTS[(FIRST_NEW + block * 3 + pos // 2) % len(FACTS)]
+    """Topic for a running number: every third video is "Was wäre, wenn …?"."""
+    block, pos = divmod(n - FIRST_NEW, 3)
+    if pos == 1:
+        return WHAT_IFS[block % len(WHAT_IFS)]
+    return FACTS[(FIRST_NEW + block * 2 + pos // 2) % len(FACTS)]
 
 
 def fact_for(day, slot: int = 0) -> Fact:

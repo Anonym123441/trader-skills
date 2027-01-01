@@ -8,7 +8,7 @@ on:
       kind:
         description: "Welche Videos?"
         type: choice
-        options: [auto, beide, finanzen, geschichten]
+        options: [auto, beide, finanzen, geschichten, grusel]
         default: auto  # only what is due; the others make a video right away
 concurrency: video
 permissions:
@@ -21,6 +21,7 @@ jobs:
     outputs:
       finance: ${{ steps.plan.outputs.finance }}
       stories: ${{ steps.plan.outputs.stories }}
+      grusel: ${{ steps.plan.outputs.grusel }}
     steps:
       - uses: actions/checkout@v4
       - name: Load state (branch video-state)
@@ -113,5 +114,39 @@ jobs:
         if: always()
         with:
           name: story-videos
+          path: videos/
+          retention-days: 14
+  grusel:
+    needs: plan
+    if: needs.plan.outputs.grusel != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-inter
+          pip install -q pillow requests edge-tts
+      - name: Make the haunted house video and send it to Telegram
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          STORY_TTS: ${{ vars.STORY_TTS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_CHANNEL_GESCHICHTEN: ${{ vars.BUFFER_CHANNEL_GESCHICHTEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY }}
+          INDEX: ${{ needs.plan.outputs.grusel }}
+        run: python -m tiktok grusel --index "$INDEX" --send --post --out videos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grusel-videos
           path: videos/
           retention-days: 14

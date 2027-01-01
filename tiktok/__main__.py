@@ -1,4 +1,4 @@
-"""python -m tiktok finance|stories [--date YYYY-MM-DD] [--slot N] [--asset NAME --year YYYY] [--sample] [--send]"""
+"""python -m tiktok finance|stories|grusel [--date YYYY-MM-DD] [--slot N] [--asset NAME --year YYYY] [--sample] [--send]"""
 from __future__ import annotations
 
 import argparse
@@ -40,9 +40,26 @@ def build_story(args) -> tuple[str, str]:
     return stem + ".mp4", stories.caption(fact)
 
 
+def build_grusel(args) -> tuple[str, str]:
+    from . import grusel
+    n = args.index or 0
+    story, part = grusel.by_number(n)
+    text = grusel.script(story, part)
+    print(text)
+    os.makedirs(args.out, exist_ok=True)
+    stem = f"{args.out}/{args.date or date.today().isoformat()}-grusel-{n}"
+    engine = args.tts or os.environ.get("STORY_TTS") or "edge"
+    words = voice.speak_any(text, stem + ".mp3", engine)
+    grusel.make_video(story, part, words, stem + ".mp3", render.audio_length(stem + ".mp3"), stem + ".mp4")
+    print(f"video: {stem}.mp4 (voice: {engine})")
+    return stem + ".mp4", grusel.caption(story, part)
+
+
 def build(args) -> tuple[str, str]:
     if args.kind == "stories":
         return build_story(args)
+    if args.kind == "grusel":
+        return build_grusel(args)
     day = date.fromisoformat(args.date) if args.date else date.today()
     if args.asset:
         asset, year = find_asset(args.asset), args.year or 2010
@@ -102,7 +119,7 @@ def post_tiktok(args, path: str, cap: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tiktok")
-    ap.add_argument("kind", choices=["finance", "stories"])
+    ap.add_argument("kind", choices=["finance", "stories", "grusel"])
     ap.add_argument("--tts", choices=["elevenlabs", "edge"], help="voice engine")
     ap.add_argument("--date")
     ap.add_argument("--asset")
