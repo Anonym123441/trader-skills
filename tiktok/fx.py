@@ -25,9 +25,11 @@ def hook(img: Image.Image, t: float, text: str, y: int, accent, font_fn, base: i
         return
     d = ImageDraw.Draw(img)
     grow = min(1.0, t / 0.22)
-    scale = 1.6 - 0.6 * (1 - (1 - grow) ** 3)
-    out = max(0.0, (t - (HOOK_LEN - 0.25)) / 0.25)  # last 0.25 s: slide up and away
     lines = text.split("\n")
+    # never wider than the picture: TikTok shows the very first frame as the preview
+    fit = (img.width - 60) / (max(d.textlength(ln, font=font_fn("Black", base)) for ln in lines) + 80)
+    scale = min(fit, 1.6 - 0.6 * (1 - (1 - grow) ** 3))
+    out = max(0.0, (t - (HOOK_LEN - 0.25)) / 0.25)  # last 0.25 s: slide up and away
     size = int(base * scale)
     f = font_fn("Black", size)
     tilt = 6 * math.sin(t * 18) * (1 - grow) + 0
