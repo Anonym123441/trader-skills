@@ -1,0 +1,24 @@
+name: buffer-check
+# Only by hand: tests the Buffer key and sends the connected TikTok channels to Telegram. Posts nothing.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'Anonym123441/trader-skills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pillow
+      - name: Check
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_CHANNEL_FINANZEN: ${{ vars.BUFFER_CHANNEL_FINANZEN }}
+          BUFFER_CHANNEL_GESCHICHTEN: ${{ vars.BUFFER_CHANNEL_GESCHICHTEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m tiktok.buffer check

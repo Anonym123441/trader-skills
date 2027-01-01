@@ -81,7 +81,8 @@ def _notify(text: str) -> None:
 
 
 def post_tiktok(args, path: str, cap: str) -> None:
-    from . import poster
+    from . import buffer, poster
+    poster = buffer if buffer.enabled() else poster  # never both, or videos would appear twice
     account = "finanzen" if args.kind == "finance" else "geschichten"
     try:
         status = poster.post(account, path, cap)
@@ -91,7 +92,7 @@ def post_tiktok(args, path: str, cap: str) -> None:
         return
     if status:
         print(f"tiktok {account}: {status}")
-        _notify(f"TikTok ({account}): hochgeladen, {status}")
+        _notify(f"TikTok ({account}): {status}")
     else:
         print(f"tiktok {account}: not connected")
 
@@ -117,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
             from .telegram import send_video
             send_video(path, cap)
             print("sent to telegram")
-        if args.post and os.environ.get("TIKTOK_CLIENT_SECRET"):
+        if args.post and (os.environ.get("BUFFER_API_KEY") or os.environ.get("TIKTOK_CLIENT_SECRET")):
             post_tiktok(args, path, cap)
     except Exception as e:  # noqa: BLE001
         print(f"ERROR: {e}", file=sys.stderr)
