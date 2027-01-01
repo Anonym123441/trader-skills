@@ -1,6 +1,7 @@
 """Uploads videos to the owner's YouTube channel (YouTube Data API v3).
 
 python -m tiktok.youtube connect   # sends a login link and a code to Telegram and waits for the login
+python -m tiktok.youtube stats     # prints subscribers and the public numbers of the newest videos
 python -m tiktok.youtube test      # makes the first haunted house video, uploads it, reports if it is public
 
 The login is kept encrypted (key = YOUTUBE_CLIENT_SECRET) as youtube.enc on the branch of poster.py.
@@ -115,6 +116,24 @@ def privacy(token: str, video: str) -> str:
     return items[0]["status"]["privacyStatus"] if items else "unbekannt"
 
 
+def stats(token: str) -> str:
+    """Subscribers, then one line per video (newest first): date, views, likes, comments, title."""
+    def get(what: str, **params) -> dict:
+        return _checked(requests.get(f"{API}/youtube/v3/{what}", params=params, headers=_auth(token), timeout=30))
+
+    me = get("channels", part="statistics,contentDetails", mine="true")["items"][0]
+    lines = [f"Abonnenten {me['statistics'].get('subscriberCount', '?')}, Aufrufe {me['statistics'].get('viewCount', '?')}"]
+    found = get("playlistItems", part="contentDetails", maxResults=50,
+                playlistId=me["contentDetails"]["relatedPlaylists"]["uploads"]).get("items", [])
+    ids = ",".join(i["contentDetails"]["videoId"] for i in found)
+    for v in get("videos", part="snippet,statistics,status", id=ids).get("items", []) if ids else []:
+        if v["status"]["privacyStatus"] == "public":  # the log is public too
+            n = v["statistics"]
+            lines.append(f"{v['snippet']['publishedAt'][:16]} | {n.get('viewCount', 0)} Aufrufe | {n.get('likeCount', 0)} Likes"
+                         f" | {n.get('commentCount', 0)} Kommentare | {v['snippet']['title']}")
+    return "\n".join(lines)
+
+
 def post(path: str, title: str, description: str, sleep=time.sleep) -> str:
     token = access_token()
     video = upload(token, path, title, description)
@@ -147,8 +166,11 @@ if __name__ == "__main__":
             _notify(f"YouTube verbunden: {connect(_notify)}")
         elif sys.argv[1:] == ["test"]:
             _notify(_test())
+        elif sys.argv[1:] == ["stats"]:
+            print(stats(access_token()))
+            sys.exit(0)
         else:
-            sys.exit("usage: python -m tiktok.youtube connect|test")
+            sys.exit("usage: python -m tiktok.youtube connect|test|stats")
         print("OK, Ergebnis steht in Telegram")
     except Exception as e:  # noqa: BLE001
         _notify(str(e))

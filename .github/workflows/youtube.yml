@@ -1,12 +1,12 @@
 name: youtube
-# Only by hand. connect: login, link and code come by Telegram. test: uploads one public video.
+# Only by hand. connect: login, link and code come by Telegram. test: uploads one public video. stats: prints public numbers.
 on:
   workflow_dispatch:
     inputs:
       step:
-        description: "connect = anmelden, test = ein Video hochladen"
+        description: "connect = anmelden, test = ein Video hochladen, stats = Zahlen"
         type: choice
-        options: [connect, test]
+        options: [connect, test, stats]
         default: connect
 concurrency: youtube
 permissions:

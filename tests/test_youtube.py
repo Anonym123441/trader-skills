@@ -87,3 +87,16 @@ def test_haunted_house_goes_to_youtube_once(google, monkeypatch):
     monkeypatch.setattr(youtube, "post", broken)
     cli.post_youtube(argparse.Namespace(index=2), "v.mp4", "c")  # must not stop the run
     assert "FEHLER" in said[-1]
+
+
+def test_stats_shows_only_public_videos(monkeypatch):
+    def video(title, privacy):
+        return {"snippet": {"title": title, "publishedAt": "2027-01-01T14:41:00Z"}, "status": {"privacyStatus": privacy},
+                "statistics": {"viewCount": "7"}}
+    replies = {
+        "channels": [{"statistics": {"subscriberCount": "3"}, "contentDetails": {"relatedPlaylists": {"uploads": "U"}}}],
+        "playlistItems": [{"contentDetails": {"videoId": "a"}}, {"contentDetails": {"videoId": "b"}}],
+        "videos": [video("Offen", "public"), video("Geheim", "private")]}
+    monkeypatch.setattr(youtube.requests, "get", lambda url, **kw: Reply({"items": replies[url.rsplit("/", 1)[1]]}))
+    text = youtube.stats("t")
+    assert "Abonnenten 3" in text and "7 Aufrufe" in text and "Offen" in text and "Geheim" not in text
