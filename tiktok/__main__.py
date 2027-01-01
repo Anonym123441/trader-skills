@@ -28,11 +28,11 @@ def build_story(args) -> tuple[str, str]:
     from . import stories
     day = date.fromisoformat(args.date) if args.date else date.today()
     slot = pick_slot(args)
-    fact = stories.fact_for(day, slot)
+    fact = stories.FACTS[args.index % len(stories.FACTS)] if args.index is not None else stories.fact_for(day, slot)
     text = " ".join(stories.script(fact))
     print(text)
     os.makedirs(args.out, exist_ok=True)
-    stem = f"{args.out}/{day.isoformat()}-story-{slot}"
+    stem = f"{args.out}/{day.isoformat()}-story-{slot if args.index is None else args.index}"
     engine = args.tts or os.environ.get("STORY_TTS") or "edge"
     words = voice.speak_any(text, stem + ".mp3", engine)
     stories.make_video(fact, words, stem + ".mp3", render.audio_length(stem + ".mp3"), stem + ".mp4")
@@ -46,6 +46,9 @@ def build(args) -> tuple[str, str]:
     day = date.fromisoformat(args.date) if args.date else date.today()
     if args.asset:
         asset, year = find_asset(args.asset), args.year or 2010
+    elif args.index is not None:
+        topics = finance.topics()
+        asset, year = topics[args.index % len(topics)]
     else:
         asset, year = finance.topic_for(day, pick_slot(args))
     since = date(year, 1, 1)
@@ -106,6 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--year", type=int)
     ap.add_argument("--slot", type=int, default=int(os.environ["SLOT"]) if os.environ.get("SLOT") else None,
                     help="which video of the day (0, 1, 2)")
+    ap.add_argument("--index", type=int, help="running topic number from tiktok.schedule")
     ap.add_argument("--out", default="videos")
     ap.add_argument("--sample", action="store_true", help="made-up prices, no data download")
     ap.add_argument("--sample-growth", type=float, default=40.0)

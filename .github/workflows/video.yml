@@ -1,23 +1,56 @@
 name: video
 on:
   schedule:
-    # 3 videos a day, ~9:17, 13:17 and 17:17 Berlin in winter (GitHub may start late)
-    - cron: "17 8 * * *"
-    - cron: "17 12 * * *"
-    - cron: "17 16 * * *"
+    # GitHub starts these late or not at all, so it is asked often. tiktok/schedule.py decides what is due.
+    - cron: "8,23,38,53 7-21 * * *"
   workflow_dispatch:
     inputs:
       kind:
         description: "Welche Videos?"
         type: choice
-        options: [beide, finanzen, geschichten]
-        default: beide
+        options: [auto, beide, finanzen, geschichten]
+        default: auto  # only what is due; the others make a video right away
 concurrency: video
 permissions:
   contents: write
 jobs:
+  plan:
+    if: github.repository == 'Anonym123441/trader-skills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      finance: ${{ steps.plan.outputs.finance }}
+      stories: ${{ steps.plan.outputs.stories }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load state (branch video-state)
+        run: |
+          if git ls-remote --exit-code --heads origin video-state; then
+            git fetch -q --depth 1 origin video-state
+            git worktree add -B video-state state FETCH_HEAD
+          else
+            git worktree add --detach state
+            git -C state checkout -q --orphan video-state
+            git -C state rm -rfq .
+          fi
+      - name: Plan
+        id: plan
+        env:
+          KIND: ${{ inputs.kind || 'auto' }}
+        run: python3 -m tiktok.schedule --kind "$KIND" --state state
+      - name: Save state
+        # Before the videos are made: a failed video is skipped, never posted twice.
+        working-directory: state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add schedule.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "state $(date -u +%FT%TZ)"
+          git push -q origin video-state
   finance:
-    if: github.repository == 'Anonym123441/trader-skills' && inputs.kind != 'geschichten'
+    needs: plan
+    if: needs.plan.outputs.finance != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -40,8 +73,8 @@ jobs:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY }}
-          SLOT: ${{ github.event.schedule == '17 8 * * *' && '0' || github.event.schedule == '17 12 * * *' && '1' || github.event.schedule == '17 16 * * *' && '2' || '' }}
-        run: python -m tiktok finance --send --post --out videos
+          INDEX: ${{ needs.plan.outputs.finance }}
+        run: python -m tiktok finance --index "$INDEX" --send --post --out videos
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -49,7 +82,8 @@ jobs:
           path: videos/
           retention-days: 14
   stories:
-    if: github.repository == 'Anonym123441/trader-skills' && inputs.kind != 'finanzen'
+    needs: plan
+    if: needs.plan.outputs.stories != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -73,8 +107,8 @@ jobs:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY }}
-          SLOT: ${{ github.event.schedule == '17 8 * * *' && '0' || github.event.schedule == '17 12 * * *' && '1' || github.event.schedule == '17 16 * * *' && '2' || '' }}
-        run: python -m tiktok stories --send --post --out videos
+          INDEX: ${{ needs.plan.outputs.stories }}
+        run: python -m tiktok stories --index "$INDEX" --send --post --out videos
       - uses: actions/upload-artifact@v4
         if: always()
         with:
