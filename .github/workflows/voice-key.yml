@@ -1,0 +1,22 @@
+name: voice-key
+# Only by hand: asks Microsoft whether the key of the voice works. Shows no key, makes no sound.
+on: workflow_dispatch
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'Anonym123441/trader-skills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check
+        env:
+          KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "RESULT no secret with the name AZURE_SPEECH_KEY"; exit 0; }
+          clean=$(printf '%s' "$KEY" | tr -d '[:space:]')
+          echo "RESULT the value has ${#KEY} characters, ${#clean} without spaces"
+          for region in germanywestcentral westeurope; do
+            code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X POST -H "Ocp-Apim-Subscription-Key: $clean" -H "Content-Length: 0" "https://$region.api.cognitive.microsoft.com/sts/v1.0/issueToken" || true)
+            code2=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "Ocp-Apim-Subscription-Key: $clean" "https://$region.tts.speech.microsoft.com/cognitiveservices/voices/list" || true)
+            echo "RESULT $region token=$code voices=$code2"
+          done
