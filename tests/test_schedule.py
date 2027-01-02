@@ -1,7 +1,10 @@
+import json
 import os
 import sys
 from collections import Counter
 from datetime import datetime, timedelta
+
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tiktok import finance, grusel, schedule, stories  # noqa: E402
@@ -70,8 +73,11 @@ def test_failed_times_are_planned_again():
     state = {}
     run(state, [at(2, "13:00")])
     assert run(state, [at(2, "13:05")]) == []
-    n = state["grusel"]["next"]
-    schedule.free(state, "stories 2027-01-02 18:00, grusel 2027-01-02 20:30, grusel 2027-01-03 18:00")
-    out = [(k, v, t.strftime("%d %H:%M")) for k, v, t in run(state, [at(2, "13:10")])]
-    assert [(k, t) for k, _, t in out] == [("stories", "02 18:00"), ("grusel", "02 20:30"), ("grusel", "03 18:00")]
-    assert [v for k, v, _ in out if k == "grusel"] == [n - 2, n - 1]
+    before = json.dumps(state)
+    again = schedule.free(state, "stories 2027-01-02 18:00=61, grusel 2027-01-02 20:30=1")
+    assert again["stories"] == [{"n": 61, "at": "2027-01-02T17:00:00.000Z"}]
+    assert again["grusel"] == [{"n": 1, "at": "2027-01-02T19:30:00.000Z"}] and again["finance"] == []
+    assert json.dumps(state) == before  # the numbers of all other videos stay
+    for wrong in ("grusel 2027-01-02 20:30", "grusel 2027-01-02 20:30=99", "grusel 2027-01-09 20:30=1"):
+        with pytest.raises(SystemExit):
+            schedule.free(state, wrong)

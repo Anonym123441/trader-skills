@@ -68,15 +68,18 @@ def plan(state: dict, now: datetime, kind: str = "auto") -> dict[str, list[dict]
     return out
 
 
-def free(state: dict, text: str) -> None:
-    """Gives times back whose video failed for good: "stories 2027-01-02 18:00, grusel 2027-01-02 20:30"."""
+def free(state: dict, text: str) -> dict[str, list[dict]]:
+    """Plans times again whose video failed for good or was wrong, with the topic number behind "=":
+    "stories 2027-01-02 18:00=70, grusel 2027-01-02 20:30=3". The number is a must: the next one would be a wrong part."""
+    again = {k: [] for k in TIMES}
     for item in filter(None, (x.strip() for x in text.split(","))):
-        kind, key = item.split(" ", 1)
-        if key not in state[kind]["done"]:
-            raise SystemExit(f"{item}: not planned")
-        state[kind]["done"].remove(key)
-        if kind == "grusel":  # both parts belong together, so the story goes on with the missing part
-            state[kind]["next"] -= 1
+        kind, rest = item.split(" ", 1)
+        key, _, n = rest.partition("=")
+        if key not in state[kind]["done"] or not n.isdigit() or int(n) >= state[kind]["next"]:
+            raise SystemExit(f"{item}: not planned, or no topic number that was used before")
+        t = datetime.strptime(key, "%Y-%m-%d %H:%M").replace(tzinfo=BERLIN)
+        again[kind].append({"n": int(n), "at": t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")})
+    return again
 
 
 def ahead(at: str) -> bool:
@@ -92,15 +95,15 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tiktok.schedule")
     ap.add_argument("--kind", choices=["auto", *KINDS], default="auto")
     ap.add_argument("--state", required=True)
-    ap.add_argument("--free", default="", help='times to plan again, e.g. "stories 2027-01-02 18:00"')
+    ap.add_argument("--free", default="", help='times to make again, e.g. "stories 2027-01-02 18:00=70"')
     a = ap.parse_args(argv)
     path = os.path.join(a.state, "schedule.json")
     state = {}
     if os.path.exists(path):
         with open(path) as f:
             state = json.load(f)
-    free(state, a.free)
-    due = plan(state, datetime.now(BERLIN), a.kind)
+    again = free(state, a.free)
+    due = {k: again[k] + v for k, v in plan(state, datetime.now(BERLIN), a.kind).items()}
     with open(path, "w") as f:
         json.dump(state, f, indent=1)
     lines = "".join(f"{k}={json.dumps(due[k])}\n" for k in TIMES)

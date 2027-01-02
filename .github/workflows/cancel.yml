@@ -1,0 +1,41 @@
+name: cancel
+# Only by hand: takes one planned video of the bot back before it is published (tiktok/cancel.py). Public posts are never touched.
+on:
+  workflow_dispatch:
+    inputs:
+      account:
+        type: choice
+        options: [geschichten, fuchs, finanzen]
+      time:
+        description: "Zeit in Berlin, z. B. 2027-01-02 20:30"
+        required: true
+      start:
+        description: "So beginnt der Text"
+        required: true
+      really:
+        description: "Wirklich zurücknehmen (sonst nur nachsehen)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  cancel:
+    if: github.repository == 'Anonym123441/trader-skills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests
+      - name: Cancel
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_CHANNEL_GESCHICHTEN: ${{ vars.BUFFER_CHANNEL_GESCHICHTEN }}
+          BUFFER_CHANNEL_FUCHS: ${{ vars.BUFFER_CHANNEL_FUCHS }}
+          BUFFER_CHANNEL_FINANZEN: ${{ vars.BUFFER_CHANNEL_FINANZEN }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          ACCOUNT: ${{ inputs.account }}
+          TIME: ${{ inputs.time }}
+          START: ${{ inputs.start }}
+          REALLY: ${{ inputs.really && '--really' || '' }}
+        run: python3 -m tiktok.cancel "$ACCOUNT" "$TIME" "$START" $REALLY

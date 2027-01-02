@@ -16,7 +16,7 @@ on:
         options: [auto, beide, finanzen, fuchs, grusel, comic]
         default: auto  # only what is due; the others make a video right away
       free:
-        description: 'Gescheiterte Zeiten neu planen, z. B. "stories 2027-01-02 18:00, grusel 2027-01-02 20:30"'
+        description: 'Videos neu machen: Zeit=Nummer, z. B. "stories 2027-01-02 18:00=70, grusel 2027-01-02 20:30=3"'
         default: ""
 concurrency: video
 permissions:
