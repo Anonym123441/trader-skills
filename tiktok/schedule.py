@@ -68,6 +68,17 @@ def plan(state: dict, now: datetime, kind: str = "auto") -> dict[str, list[dict]
     return out
 
 
+def free(state: dict, text: str) -> None:
+    """Gives times back whose video failed for good: "stories 2027-01-02 18:00, grusel 2027-01-02 20:30"."""
+    for item in filter(None, (x.strip() for x in text.split(","))):
+        kind, key = item.split(" ", 1)
+        if key not in state[kind]["done"]:
+            raise SystemExit(f"{item}: not planned")
+        state[kind]["done"].remove(key)
+        if kind == "grusel":  # both parts belong together, so the story goes on with the missing part
+            state[kind]["next"] -= 1
+
+
 def ahead(at: str) -> bool:
     """Is this UTC time far enough in the future to hand the video over with a time?"""
     return bool(at) and datetime.fromisoformat(at.replace("Z", "+00:00")) > datetime.now(timezone.utc) + timedelta(minutes=5)
@@ -81,12 +92,14 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="tiktok.schedule")
     ap.add_argument("--kind", choices=["auto", *KINDS], default="auto")
     ap.add_argument("--state", required=True)
+    ap.add_argument("--free", default="", help='times to plan again, e.g. "stories 2027-01-02 18:00"')
     a = ap.parse_args(argv)
     path = os.path.join(a.state, "schedule.json")
     state = {}
     if os.path.exists(path):
         with open(path) as f:
             state = json.load(f)
+    free(state, a.free)
     due = plan(state, datetime.now(BERLIN), a.kind)
     with open(path, "w") as f:
         json.dump(state, f, indent=1)

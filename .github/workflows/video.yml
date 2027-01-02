@@ -15,6 +15,9 @@ on:
         type: choice
         options: [auto, beide, finanzen, fuchs, grusel, comic]
         default: auto  # only what is due; the others make a video right away
+      free:
+        description: 'Gescheiterte Zeiten neu planen, z. B. "stories 2027-01-02 18:00, grusel 2027-01-02 20:30"'
+        default: ""
 concurrency: video
 permissions:
   contents: write
@@ -44,7 +47,8 @@ jobs:
         id: plan
         env:
           KIND: ${{ inputs.kind || 'auto' }}
-        run: python3 -m tiktok.schedule --kind "$KIND" --state state
+          FREE: ${{ inputs.free }}
+        run: python3 -m tiktok.schedule --kind "$KIND" --state state --free "$FREE"
       - name: Save state
         # Before the videos are made: a failed video is skipped, never posted twice.
         working-directory: state

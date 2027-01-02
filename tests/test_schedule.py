@@ -64,3 +64,14 @@ def test_manual_run_takes_the_next_topic():
 def test_ahead():
     assert not schedule.ahead("") and not schedule.ahead("2020-01-01T00:00:00.000Z") and schedule.ahead("2999-01-01T00:00:00.000Z")
     assert schedule.berlin("2027-01-02T14:00:00.000Z") == "02.01. 15:00 Uhr"
+
+
+def test_failed_times_are_planned_again():
+    state = {}
+    run(state, [at(2, "13:00")])
+    assert run(state, [at(2, "13:05")]) == []
+    n = state["grusel"]["next"]
+    schedule.free(state, "stories 2027-01-02 18:00, grusel 2027-01-02 20:30, grusel 2027-01-03 18:00")
+    out = [(k, v, t.strftime("%d %H:%M")) for k, v, t in run(state, [at(2, "13:10")])]
+    assert [(k, t) for k, _, t in out] == [("stories", "02 18:00"), ("grusel", "02 20:30"), ("grusel", "03 18:00")]
+    assert [v for k, v, _ in out if k == "grusel"] == [n - 2, n - 1]
