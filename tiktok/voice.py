@@ -63,7 +63,8 @@ def speak(text: str, out_mp3: str, voice: str | None = None) -> list[Word]:
 
 # Microsoft refuses single voices for a while now and then, so the next one is tried. All male and German.
 EDGE_VOICES = ("de-DE-ConradNeural", "de-DE-FlorianMultilingualNeural", "de-DE-KillianNeural")
-EDGE_WAITS = (5, 5, 30, 5, 5, 60, 5, 5)  # seconds between the attempts: three rounds through the voices
+# Seconds between the attempts. On 2 Jan 2027 only about one request in eight got through, whatever the voice or text.
+EDGE_WAITS = (5, 5, 15) + (15, 15, 20) * 8
 
 
 def speak_edge(text: str, out_mp3: str, voice: str | None = None, rate: str = "+8%", pitch: str = "+0Hz") -> list[Word]:
