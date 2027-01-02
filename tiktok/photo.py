@@ -23,7 +23,7 @@ SAVINGS = [(m, y) for y in (30, 20, 40, 10) for m in (50, 200, 25, 150, 100)]
 
 def time_for(kind: str, at: str) -> str:
     """UTC time of the picture that belongs to the video planned for `at`, or "" if there is none."""
-    if not at or kind not in WHEN:
+    if not at or kind not in WHEN or at < "2027-01-04":  # the pictures of 3 January were planned by hand
         return ""
     clock, minutes = WHEN[kind]
     t = datetime.fromisoformat(at.replace("Z", "+00:00"))
