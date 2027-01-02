@@ -6,13 +6,13 @@ import re
 # beginning of a word (small letters) -> picture; the longest match wins. "=word" must fit completely.
 PICTURES = {k: v for v, keys in {
     "honey-pot": "honig", "honeybee": "biene imker", "microbe": "bakterie keim bärtierchen mikrob", "octopus": "oktopus krake",
-    "anatomical-heart": "herz lieblings", "drop-of-blood": "blut", "pyramid": "pyramide", "crown": "kleopatra könig kaiser königin",
+    "anatomical-heart": "herz pumpen pumpt", "drop-of-blood": "blut", "pyramid": "pyramide", "crown": "kleopatra könig kaiser königin",
     "full-moon": "mond=", "astronaut": "mondlandung astronaut raumfahrer", "banana": "banane", "strawberry": "erdbeer", "blueberries": "beere",
     "seedling": "samen wuchs wachsen wächst bambus dünger", "ringed-planet": "venus saturn merkur uranus neptun planet ringe", "sun": "sonne sommer heiß hitze",
     "shark": "hai= haie", "deciduous-tree": "baum bäum wald wälder", "water-wave": "meer ozean welle", "graduation-cap": "universität oxford studier unterricht",
     "pile-of-poo": "kot= kot", "game-die": "würfel", "flamingo": "flamingo", "shrimp": "krebse", "crab": "krebs schere", "feather": "feder",
     "video-game": "nintendo konsole videospiel spiel", "playing-cards": "spielkarte", "crossed-swords": "krieg schlacht", "high-voltage": "blitz strom elektri energie",
-    "otter": "otter", "sleeping-face": "schlaf schläf schlief nickerchen", "brick": "mauer= mauer", "globe-showing-europe-africa": "erde= erdball welt= weltweit erdkern",
+    "otter": "otter seeotter", "sleeping-face": "schlaf schläf schlief nickerchen", "brick": "mauer= mauer", "globe-showing-europe-africa": "erde= erdball welt= weltweit erdkern",
     "eye": "auge auge= sehen", "brain": "gehirn", "chess-pawn": "schach", "atom-symbol": "atom", "tomato": "ketchup tomate", "pill": "medizin aspirin medikament tablette",
     "glowing-star": "stern neutronenstern", "spoon": "teelöffel löffel", "bird": "vogel vögel mauersegler kolibri küstenseeschwalbe", "australia": "australien",
     "unicorn": "einhorn", "robot": "roboter", "cup-with-straw": "fanta limo cola", "teddy-bear": "gummibär", "bug": "bug=", "butterfly": "schmetterling", "moth": "motte",

@@ -214,6 +214,7 @@ def hits(text):
     ws, pics, figs, seen = text.split(), [], [], set()
     for i, x in enumerate(ws):
         p, f = W_.picture(x), W_.figure(x, ws[i+1] if i+1 < len(ws) else '')
+        if p == 'drop-of-blood' and re.search('Kiemen|blau', text): p = 'droplet'  # the blue blood of an octopus
         if p and p not in seen: seen.add(p); pics.append((i, p))
         if f: figs.append((i, f))
     return pics, figs
