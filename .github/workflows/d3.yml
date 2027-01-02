@@ -1,0 +1,94 @@
+name: d3
+# Only by hand: makes one 3D cartoon (tiktok/d3) and sends it to Telegram. Posts nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Folge (Datei in tiktok/d3)"
+        type: choice
+        options: [amt, pfand, freunde]
+permissions:
+  contents: read
+concurrency: d3-${{ inputs.name }}
+env:
+  NAME: ${{ inputs.name }}
+jobs:
+  voice:
+    if: github.repository == 'Anonym123441/trader-skills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests edge-tts azure-cognitiveservices-speech
+      - env:
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY || secrets.ACURE_SPEECH_KEY }}
+        run: python -m tiktok.d3.make voice "$NAME" out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice
+          path: out
+          retention-days: 3
+  pictures:
+    needs: voice
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 > /dev/null
+      - run: pip install -q bpy==5.3.1 numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: voice
+          path: out
+      - run: python "tiktok/d3/$NAME.py" out ${{ matrix.part }} 14 10 720 | grep -v Saved
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pics-${{ matrix.part }}
+          path: out/pics
+          retention-days: 3
+  video:
+    needs: pictures
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && pip install -q pillow numpy requests
+      - uses: actions/download-artifact@v4
+        with:
+          name: voice
+          path: out
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pics-*
+          merge-multiple: true
+          path: out/pics
+      - run: python -m tiktok.d3.make mix "$NAME" out
+      - name: Send to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          for i in 1 2 3; do
+            python -c "from tiktok.telegram import send_video; send_video('out/video.mp4', 'Zum Posten: $NAME')" && echo "sent to telegram" && exit 0
+            sleep 15
+          done
+          exit 1
+      - name: Small copy as text
+        if: always()
+        run: |
+          ffmpeg -y -loglevel error -i out/video.mp4 -vf scale=540:-2 -crf 30 -preset slow -b:a 64k small.mp4
+          ls -la out/video.mp4 small.mp4
+          echo "BEGIN small.mp4"; base64 -w 4000 small.mp4; echo; echo "END small.mp4"
