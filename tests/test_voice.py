@@ -12,8 +12,8 @@ def service(monkeypatch, failures):
     tries = []
 
     class Communicate:
-        def __init__(self, *a, **kw):
-            tries.append(1)
+        def __init__(self, text, name, **kw):
+            tries.append(name)
 
         async def stream(self):
             yield {"type": "WordBoundary", "offset": 0, "duration": 1e7, "text": "Hallo"}
@@ -29,7 +29,7 @@ def service(monkeypatch, failures):
 def test_free_voice_is_tried_again(monkeypatch, tmp_path):
     tries = service(monkeypatch, 2)
     words = voice.speak_edge("Hallo!", str(tmp_path / "a.mp3"))
-    assert [w.text for w in words] == ["Hallo!"] and len(tries) == 3
+    assert [w.text for w in words] == ["Hallo!"] and tries == list(voice.EDGE_VOICES)
     assert (tmp_path / "a.mp3").read_bytes() == b"mp3"
 
 
@@ -37,4 +37,4 @@ def test_free_voice_gives_up_in_the_end(monkeypatch, tmp_path):
     tries = service(monkeypatch, 99)
     with pytest.raises(ConnectionError):
         voice.speak_edge("Hallo!", str(tmp_path / "a.mp3"))
-    assert len(tries) == 5
+    assert len(tries) == 9 and len(set(tries)) == 3

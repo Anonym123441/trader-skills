@@ -61,8 +61,9 @@ def speak(text: str, out_mp3: str, voice: str | None = None) -> list[Word]:
                                 a["character_end_times_seconds"])
 
 
-EDGE_VOICE = "de-DE-ConradNeural"
-EDGE_WAITS = (15, 45, 90, 180)  # seconds between the attempts
+# Microsoft refuses single voices for a while now and then, so the next one is tried. All male and German.
+EDGE_VOICES = ("de-DE-ConradNeural", "de-DE-FlorianMultilingualNeural", "de-DE-KillianNeural")
+EDGE_WAITS = (5, 5, 30, 5, 5, 60, 5, 5)  # seconds between the attempts: three rounds through the voices
 
 
 def speak_edge(text: str, out_mp3: str, voice: str | None = None, rate: str = "+8%", pitch: str = "+0Hz") -> list[Word]:
@@ -72,9 +73,11 @@ def speak_edge(text: str, out_mp3: str, voice: str | None = None, rate: str = "+
     import edge_tts
 
     words: list[Word] = []
+    first = voice or os.environ.get("EDGE_VOICE")
+    voices = [*([first] if first else []), *(v for v in EDGE_VOICES if v != first)]
 
-    async def run():
-        comm = edge_tts.Communicate(text, voice or os.environ.get("EDGE_VOICE") or EDGE_VOICE,
+    async def run(name: str):
+        comm = edge_tts.Communicate(text, name,
                                     rate=rate, pitch=pitch, boundary="WordBoundary")
         with open(out_mp3, "wb") as f:
             async for chunk in comm.stream():
@@ -84,15 +87,17 @@ def speak_edge(text: str, out_mp3: str, voice: str | None = None, rate: str = "+
                     t0 = chunk["offset"] / 1e7
                     words.append(Word(chunk["text"], t0, t0 + chunk["duration"] / 1e7))
 
-    for wait in (*EDGE_WAITS, None):  # the free service refuses now and then
+    for i, wait in enumerate((*EDGE_WAITS, None)):
+        name = voices[i % len(voices)]
         words.clear()
         try:
-            asyncio.run(run())
+            asyncio.run(run(name))
+            print(f"voice: {name}")
             return _punctuate(words, text)
         except Exception as e:  # noqa: BLE001
             if wait is None:
                 raise
-            print(f"voice failed ({type(e).__name__}), trying again in {wait} s")
+            print(f"voice {name} failed ({type(e).__name__}), next one in {wait} s")
             time.sleep(wait)
     raise AssertionError("unreachable")
 
