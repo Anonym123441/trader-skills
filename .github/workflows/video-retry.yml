@@ -1,0 +1,26 @@
+name: video-retry
+# A video job only fails when the video could not be made (mostly the free voice refusing), before anything
+# was uploaded. Upload errors do not fail the job. So failed jobs can be started again without posting twice.
+on:
+  workflow_run:
+    workflows: [video]
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: write
+jobs:
+  retry:
+    if: >-
+      github.repository == 'Anonym123441/trader-skills'
+      && github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.run_attempt < 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Start the failed jobs again after a break
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          sleep 300
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs"
