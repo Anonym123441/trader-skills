@@ -53,4 +53,7 @@ def run(put):
     os.makedirs(f"{DIR}/pics",exist_ok=True); part,parts=int(ARG[1]),int(ARG[2]); N=int(T[-1]*FPS)
     ks=[int(float(x)*FPS) for x in ARG[5].split(',')] if len(ARG)>5 else range(part,N,parts)
     for k in ks:
-        put(k/FPS); sc.render.filepath=os.path.abspath(f"{DIR}/pics/{k:04d}.png"); a=time.time(); bpy.ops.render.render(write_still=True); print('TIME',k,round(time.time()-a,1),flush=True)
+        put(k/FPS)
+        for man in MEN:  # pose() switches the mouth on, also for somebody who is not in the scene
+            if man.root.hide_render: show(man.root,False)
+        sc.render.filepath=os.path.abspath(f"{DIR}/pics/{k:04d}.png"); a=time.time(); bpy.ops.render.render(write_still=True); print('TIME',k,round(time.time()-a,1),flush=True)

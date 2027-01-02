@@ -42,12 +42,13 @@ class Limb:
         a,b,pole=V(a),V(b),V(pole); d=b-a; L=min(d.length,(s.l1+s.l2)*.999); b=a+d.normalized()*L
         x=(s.l1**2-s.l2**2+L*L)/(2*L); h=math.sqrt(max(0,s.l1**2-x*x)); n=d.normalized(); p=(pole-n*pole.dot(n)).normalized(); k=a+n*x+p*h
         span(s.u,a,k); span(s.d,k,b); s.j.location=k; s.t.location=a; return b
+MEN = []
 class Man:
     """Faces -Y. 1.9 units tall with a big head."""
     def __init__(s,skin,shirt,pants,shoe,hair,kind,x,seed=0):
         S=mat('skin'+kind,skin,.5); C=mat('shirt'+kind,shirt,.8); P=mat('pants'+kind,pants,.85); SH=mat('shoe'+kind,shoe,.4); H=mat('hair'+kind,hair,.6)
         W=mat('white',(250,250,250),.25); K=mat('black',(22,22,26),.3)
-        s.root=empty((x,0,0)); s.b=empty((0,0,.72),s.root); b=s.b; s.seed=seed
+        MEN.append(s); s.root=empty((x,0,0)); s.b=empty((0,0,.72),s.root); b=s.b; s.seed=seed
         ball(C,(0,0,.34),(.27,.2,.36),b); ball(P,(0,0,.03),(.255,.195,.15),b); ball(C,(0,0,.1),(.272,.203,.1),b)
         cyl(S,.085,.085,.2,b,(0,0,.72))
         if kind=='ben':

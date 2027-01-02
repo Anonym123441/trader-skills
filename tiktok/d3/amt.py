@@ -91,7 +91,7 @@ def put(t):
         if u<B:
             scene(Fl,'desk','cat'); desk.location=(0,-.3,0); cat.root.location=(.02,.0,.62); show(sekT,True); show(chefT,False)
             for o in cat.glass.children: o.hide_render=False
-            cat.pose(t,look=(math.sin(u*2.2)*.25,.12),hop=abs(math.sin(u*8))*.02); look((.02,-3.9+.3*u,1.35),(0,0,.95))
+            cat.pose(t,look=(math.sin(u*2.2)*.25,.12),hop=abs(math.sin(u*8))*.02); look((.02,-4.1+.3*u,1.2),(0,0,.68))
         else:
             v=u-B; scene(Ba,'ali','tub'); bump=abs(math.sin(v*9))*.05; tub.location=(0,0,bump); tub.rotation_euler=(0,math.sin(v*9)*.03,0)
             for w_ in wheels: show(w_,False)
@@ -109,7 +109,7 @@ def put(t):
     if k==4:
         scene(Fl,'ali','uwe','door','case'); K1=at('klopft',.3); op=smooth(at('Uwe',1.3)-.3,at('Uwe',1.3)+.2,u); kn=math.exp(-((u*6)%2)*3)*(u<1.2)*.02
         door.location=(.72+kn,1.3,0); dl.rotation_euler=(0,0,-1.9*op); uwe.root.location=(.78,1.1-.35*op,0)
-        show(uwe.root,op>.05); show(case,op>.05); hole.hide_render=False
+        show(uwe.root,op>.6); show(case,op>.6); show(wurst,False); hole.hide_render=False
         uwe.pose(t,hl=(-.4,-.12,.05),turn=-.25,look=(-.3,0),smile=-.3,brow=-.3)
         a.root.location=(-.55,-.1,0); w3=at('Katze',4); q=smooth(w3-.2,w3,u); a.pose(t,hl=(-.4,-.3,.2+.45*q*beat),hr=(.42,-.25,.25+.4*q),turn=.6*(1-q),look=(.5*(1-q),0),talk=m,brow=1-1.6*q,smile=-.6); look((.1,-5.6+.5*g,1.5),(.1,0,1.1))
     if k==5:
