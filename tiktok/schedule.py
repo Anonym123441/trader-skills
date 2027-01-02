@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 BERLIN = ZoneInfo("Europe/Berlin")
 TIMES = {
-    "finance": ("09:15", "13:15", "17:15"),
+    "finance": ("09:15", "13:15", "15:15", "17:15"),  # with the cartoon series 5 a day
     "toon": ("19:15",),  # cartoon series with Ben and Tim, also on the finance account
     "stories": ("09:00", "12:00", "15:00", "18:00", "20:30"),
     "grusel": ("18:00", "20:30"),  # part 1 and part 2 of one story

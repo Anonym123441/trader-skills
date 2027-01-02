@@ -23,7 +23,7 @@ def run(state, times):
 def check_month(out):
     days = Counter((k, t.date()) for k, _, t in out)
     full = [at(d, "12:00").date() for d in range(3, 30)]
-    assert all((days["stories", d], days["grusel", d], days["finance", d], days["toon", d]) == (5, 2, 3, 1) for d in full)
+    assert all((days["stories", d], days["grusel", d], days["finance", d], days["toon", d]) == (5, 2, 4, 1) for d in full)
     assert len({(k, t) for k, _, t in out}) == len(out)
     topics = finance.topics()
     used = [topics[n % len(topics)] for k, n, _ in out if k == "finance"]
@@ -48,7 +48,7 @@ def test_old_state_and_missed_times():
              "grusel": {"day": "2027-01-02", "done": [], "last": None, "next": 2}}
     out = run(state, [at(2, "13:20")])
     assert [(n, t.strftime("%d %H:%M")) for k, n, t in out if k == "stories"][:3] == [(63, "02 15:00"), (64, "02 18:00"), (65, "02 20:30")]
-    assert [(n, t.strftime("%d %H:%M")) for k, n, t in out if k == "finance"][:2] == [(7, "02 13:15"), (8, "02 17:15")]
+    assert [(n, t.strftime("%d %H:%M")) for k, n, t in out if k == "finance"][:2] == [(7, "02 13:15"), (8, "02 15:15")]
     assert run(state, [at(2, "13:21")]) == []
 
 
