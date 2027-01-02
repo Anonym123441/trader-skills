@@ -178,6 +178,7 @@ def script(story: Story, part: int) -> str:
 
 def caption(story: Story, part: int) -> str:
     more = "Teil 2 findest du auf meinem Profil 👻" if part == 1 else "Teil 1 findest du auf meinem Profil 👻"
+    more += "\nWas glaubst du, wie es ausgeht? Schreib es mir!" if part == 1 else ""
     return f"{story.title} – Teil {part}\n{more}\n#grusel #gruselgeschichte #geschichte #animation #fy"
 
 

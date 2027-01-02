@@ -23,12 +23,22 @@ PALETTES = {  # top colour, bottom colour, accent
 DEFAULT_PALETTE = ((10, 15, 40), (35, 40, 90), (96, 165, 250))
 HOOKS = ["DAS GLAUBT\nDIR KEINER!", "VERRÜCKT,\nABER WAHR!", "DAS WUSSTEST\nDU NICHT!", "KRASS, ODER?"]
 WHATIF_HOOKS = ["STELL DIR\nDAS MAL VOR!", "WAS WÜRDE\nPASSIEREN?", "DAS ENDE\nÜBERRASCHT!"]
+# Asked at the end, so that people write comments (spoken, and shown as subtitles)
+QUESTIONS = ["Wusstest du das schon? Schreib Ja oder Nein!", "Hättest du das gedacht? Schreib es mir!",
+             "Welches Tier oder Thema soll ich als Nächstes erklären? Schreib es mir!"]
+WHATIF_QUESTIONS = ["Hättest du das gedacht? Schreib Ja oder Nein!",  # neutral: some of them are sad or dangerous
+                    "Was soll ich mir als Nächstes vorstellen? Schreib es mir!"]
 FIRST_NEW = 59  # running number (and fact) at which the mix of both formats starts
 
 
 def hook_text(f: Fact) -> str:
     hooks = WHATIF_HOOKS if f.kind == "whatif" else HOOKS
     return hooks[sum(map(ord, f.title)) % len(hooks)]
+
+
+def question(f: Fact) -> str:
+    asks = WHATIF_QUESTIONS if f.kind == "whatif" else QUESTIONS
+    return asks[sum(map(ord, f.title)) % len(asks)]
 
 
 def by_number(n: int) -> Fact:
@@ -45,14 +55,14 @@ def fact_for(day, slot: int = 0) -> Fact:
 
 def script(f: Fact) -> list[str]:
     start = "Was wäre, wenn" if f.kind == "whatif" else "Wusstest du, dass"
-    return [f"{start} {f.text}", "Folg mir für mehr!"]
+    return [f"{start} {f.text}", question(f), "Folg mir für mehr!"]
 
 
 def caption(f: Fact) -> str:
     if f.kind == "whatif":
-        return (f"Was wäre, wenn …? 🤔 {f.title}\n"
+        return (f"Was wäre, wenn …? 🤔 {f.title}\n{question(f)}\n"
                 f"#waswärewenn #wissen #lernenmittiktok #fy #{f.tag}")
-    return (f"Wusstest du das? 🤯 {f.title}\n"
+    return (f"Wusstest du das? 🤯 {f.title}\n{question(f)}\n"
             f"#wusstestdu #fakten #lernenmittiktok #fy #{f.tag}")
 
 

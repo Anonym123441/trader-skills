@@ -133,7 +133,7 @@ def script(s: Story) -> list[str]:
     else:
         out.append(f"Heute wären davon nur noch {euro(s.value)} Euro übrig. "
                    f"Ein Minus von {round(100 - s.value)} Prozent.")
-    out.append("Keine Anlageberatung. Folg mir für mehr Geld-Fakten!")
+    out.append("Keine Anlageberatung. Was rechne ich als Nächstes aus? Folg mir!")
     return out
 
 
@@ -141,5 +141,5 @@ def caption(s: Story) -> str:
     tag = f" #{s.asset.tag}" if s.asset.tag else ""
     short = s.asset.short
     return (f"100 € in {short} im Jahr {s.start.year} – heute {euro(s.value)} € {s.asset.emoji}\n"
-            f"Keine Anlageberatung.\n"
+            f"Was soll ich als Nächstes ausrechnen? Schreib es mir!\nKeine Anlageberatung.\n"
             f"#finanzen #geld #aktien #investieren #wusstestdu{tag}")
