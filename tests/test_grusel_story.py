@@ -24,10 +24,10 @@ def test_stories_use_existing_scenes():
 
 def test_every_day_ends_with_the_end_of_a_story():
     assert [grusel.by_number(n)[0].title for n in (0, 2, 4)] == ["Die Schritte auf dem Dachboden", "Das rote Buch", "Es klopft dreimal"]
-    for day in range(8):  # from 2027-01-04 on
-        story, part = grusel.by_number(6 + 5 * day + 4)
+    for day in range(7):  # from 2027-01-04 on
+        story, part = grusel.by_number(9 + 5 * day + 4)
         assert part == len(story.parts)
-    assert "Teil 3 von 5" in grusel.caption(*grusel.by_number(8)) and "Teil 4 findest du" in grusel.caption(*grusel.by_number(8))
+    assert "Teil 3 von 5" in grusel.caption(*grusel.by_number(11)) and "Teil 4 findest du" in grusel.caption(*grusel.by_number(11))
 
 
 def test_cuts_follow_the_voice():

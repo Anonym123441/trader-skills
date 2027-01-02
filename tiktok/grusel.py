@@ -173,9 +173,10 @@ def _lines(block: str) -> tuple[Line, ...]:
 
 
 def _order(old: list[Story]) -> list[Story]:
-    """Since 2027-01-04 (number 6) there are five videos a day: one story of five parts, or one of two and one of three."""
+    """Number 6 to 8: a story of three parts for 2027-01-03. Since 2027-01-04 (number 9) a day has one story of
+    five parts, or one of two and one of three."""
     five, three, more = ([Story(title, hook, tuple(map(_lines, parts))) for title, hook, *parts in x] for x in (FIVE, THREE, MORE))
-    two, out = old[3:] + more, old[:3]
+    two, out = old[3:] + more, old[:3] + [three.pop(0)]
     for i, story in enumerate(three):
         if i % 2 == 0 and five:
             out.append(five.pop(0))

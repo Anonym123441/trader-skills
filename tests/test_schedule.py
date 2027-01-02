@@ -23,7 +23,7 @@ def run(state, times):
 def check_month(out):
     days = Counter((k, t.date()) for k, _, t in out)
     full = [at(d, "12:00").date() for d in range(3, 30)]
-    assert all((days["stories", d], days["grusel", d], days["finance", d], days["toon", d]) == (5, 2 if d.day == 3 else 5, 4, 1) for d in full)
+    assert all((days["stories", d], days["grusel", d], days["finance", d], days["toon", d]) == (5, 5, 4, 1) for d in full)
     assert len({(k, t) for k, _, t in out}) == len(out)
     topics = finance.topics()
     used = [topics[n % len(topics)] for k, n, _ in out if k == "finance"]
@@ -54,7 +54,7 @@ def test_old_state_and_missed_times():
 
 def test_haunted_house_goes_on_in_order_after_a_missed_time():
     out = [(n, t.strftime("%d %H:%M")) for k, n, t in run({}, [at(2, "19:00")]) if k == "grusel"]
-    assert out == [(0, "02 20:30"), (1, "03 18:00"), (2, "03 20:30")]
+    assert out == [(0, "02 20:30"), *((i + 1, f"03 {t}") for i, t in enumerate(("09:30", "12:30", "15:30", "18:00", "20:30")))]
 
 
 def test_manual_run_takes_the_next_topic():

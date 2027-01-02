@@ -26,7 +26,7 @@ TIMES = {
 }
 # creanex1 is "geschichten" (haunted house); the fox has its own account.
 ACCOUNT = {"finance": "finanzen", "toon": "finanzen", "stories": "fuchs", "grusel": "geschichten"}
-FIVE_GRUSEL = date(2027, 1, 4)  # before that only the last two times of a day
+FIVE_GRUSEL = date(2027, 1, 3)  # before that only the last two times of a day
 AHEAD = timedelta(hours=30)
 LATE = timedelta(minutes=10)  # a time that has just passed is still used (posted at once), older ones are left out
 # First topics: the facts added on 2027-01-01, and the finance topic the old daily formula had reached.

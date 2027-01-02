@@ -1,4 +1,4 @@
-"""More haunted house stories (title, hook, part 1, part 2), for the five videos a day since 2027-01-04.
+"""More haunted house stories (title, hook, part 1, part 2), for the five videos a day since 2027-01-03.
 
 A line is "scene: spoken text", with the ready-made scenes of clips/grusel.
 """
