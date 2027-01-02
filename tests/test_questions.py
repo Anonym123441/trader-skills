@@ -10,6 +10,6 @@ def test_every_video_asks_something():
         text = stories.script(f)
         assert "?" in text[-2] and "Schreib" in text[-2] and text[-2] in stories.caption(f)
         assert text[-1].split() == ["Folg", "mir", "für", "mehr!"]  # make_video finds the closing scene with it
-    for n in range(2 * len(grusel.STORIES)):
+    for n in range(len(grusel.NUMBERS)):
         story, part = grusel.by_number(n)
-        assert "?" in (grusel.caption(story, part) if part == 1 else story.parts[1][-1][1])
+        assert "?" in (grusel.caption(story, part) if part < len(story.parts) else story.parts[-1][-1][1])

@@ -23,14 +23,14 @@ def run(state, times):
 def check_month(out):
     days = Counter((k, t.date()) for k, _, t in out)
     full = [at(d, "12:00").date() for d in range(3, 30)]
-    assert all((days["stories", d], days["grusel", d], days["finance", d], days["toon", d]) == (5, 2, 4, 1) for d in full)
+    assert all((days["stories", d], days["grusel", d], days["finance", d], days["toon", d]) == (5, 2 if d.day == 3 else 5, 4, 1) for d in full)
     assert len({(k, t) for k, _, t in out}) == len(out)
     topics = finance.topics()
     used = [topics[n % len(topics)] for k, n, _ in out if k == "finance"]
     assert len(set(used)) == len(used)
     assert len({stories.by_number(n).title for k, n, _ in out[:] if k == "stories" and n < schedule.FIRST["stories"] + 90}) == 90
-    parts = {(grusel.by_number(n)[1], t.strftime("%H:%M")) for k, n, t in out if k == "grusel"}
-    assert parts == {(1, "18:00"), (2, "20:30")}
+    haunted = [(t, n) for k, n, t in out if k == "grusel"]
+    assert [n for _, n in sorted(haunted)] == list(range(len(haunted)))  # part 2 always comes right after part 1
 
 
 def test_one_run_a_day_is_enough():
@@ -52,9 +52,9 @@ def test_old_state_and_missed_times():
     assert run(state, [at(2, "13:21")]) == []
 
 
-def test_missed_part_1_moves_the_story_to_the_next_day():
+def test_haunted_house_goes_on_in_order_after_a_missed_time():
     out = [(n, t.strftime("%d %H:%M")) for k, n, t in run({}, [at(2, "19:00")]) if k == "grusel"]
-    assert out == [(0, "03 18:00"), (1, "03 20:30")]
+    assert out == [(0, "02 20:30"), (1, "03 18:00"), (2, "03 20:30")]
 
 
 def test_manual_run_takes_the_next_topic():

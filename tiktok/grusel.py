@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from PIL import Image, ImageDraw
 
 from . import fx
+from .grusel_mehr import FIVE, MORE, THREE
 from .render import FPS, GOLD, H, W, WHITE, chunks, find_font_dir, font
 from .stories import wrap
 from .voice import Word
@@ -27,7 +28,7 @@ Line = tuple[str, str]
 class Story:
     title: str
     hook: str
-    parts: tuple[tuple[Line, ...], tuple[Line, ...]]
+    parts: tuple[tuple[Line, ...], ...]
 
 
 STORIES = [
@@ -167,9 +168,28 @@ STORIES = [
 ]
 
 
+def _lines(block: str) -> tuple[Line, ...]:
+    return tuple(tuple(x.split(": ", 1)) for x in block.strip().split("\n"))
+
+
+def _order(old: list[Story]) -> list[Story]:
+    """Since 2027-01-04 (number 6) there are five videos a day: one story of five parts, or one of two and one of three."""
+    five, three, more = ([Story(title, hook, tuple(map(_lines, parts))) for title, hook, *parts in x] for x in (FIVE, THREE, MORE))
+    two, out = old[3:] + more, old[:3]
+    for i, story in enumerate(three):
+        if i % 2 == 0 and five:
+            out.append(five.pop(0))
+        out += [two.pop(0), story]
+    return out + five + two
+
+
+STORIES = _order(STORIES)
+NUMBERS = [(story, part) for story in STORIES for part in range(1, len(story.parts) + 1)]
+
+
 def by_number(n: int) -> tuple[Story, int]:
-    """Story and part for a running number: even numbers are part 1, the next one is its part 2."""
-    return STORIES[n // 2 % len(STORIES)], n % 2 + 1
+    """Story and part for a running number: all parts of a story, then the next story."""
+    return NUMBERS[n % len(NUMBERS)]
 
 
 def script(story: Story, part: int) -> str:
@@ -177,9 +197,10 @@ def script(story: Story, part: int) -> str:
 
 
 def caption(story: Story, part: int) -> str:
-    more = "Teil 2 findest du auf meinem Profil 👻" if part == 1 else "Teil 1 findest du auf meinem Profil 👻"
-    more += "\nWas glaubst du, wie es ausgeht? Schreib es mir!" if part == 1 else ""
-    return f"{story.title} – Teil {part}\n{more}\n#grusel #gruselgeschichte #geschichte #animation #fy"
+    last = part == len(story.parts)
+    more = f"Teil {1 if last else part + 1} findest du auf meinem Profil 👻"
+    more += "" if last else "\nWas glaubst du, wie es ausgeht? Schreib es mir!"
+    return f"{story.title} – Teil {part}{f' von {len(story.parts)}' if len(story.parts) > 2 else ''}\n{more}\n#grusel #gruselgeschichte #geschichte #animation #fy"
 
 
 def cuts(lines: tuple[Line, ...], words: list[Word], duration: float) -> list[tuple[str, float, float]]:
@@ -231,8 +252,8 @@ class Renderer:
         self.story, self.part, self.plan, self.dur = story, part, list(plan), dur
         self.caps = chunks(words)
         self.cut = 0.0
-        # part 1 ends with a big pointer to part 2 ("Teil zwei findest du auf meinem Profil.")
-        self.pointer = words[-7].start if part == 1 and len(words) > 7 else None
+        # every part but the last ends with a big pointer to the next one ("Teil zwei findest du auf meinem Profil.")
+        self.pointer = words[-7].start if part < len(story.parts) and len(words) > 7 else None
         self.f_title, self.f_part, self.f_cap = font("Black", 62), font("Black", 54), font("Black", 88)
         self.proc: subprocess.Popen | None = None
         self.last: Image.Image | None = None
@@ -272,13 +293,13 @@ class Renderer:
             d.text(((W - d.textlength(ln, font=self.f_title)) / 2, y), ln, font=self.f_title,
                    fill=WHITE, stroke_width=6, stroke_fill=(0, 0, 0))
             y += 76
-        label = f"TEIL {self.part}"
+        label = f"TEIL {self.part}" + (f" VON {len(self.story.parts)}" if len(self.story.parts) > 2 else "")
         w = d.textlength(label, font=self.f_part)
         d.rounded_rectangle([(W - w) / 2 - 34, y + 14, (W + w) / 2 + 34, y + 92], radius=24, fill=ACCENT)
         d.text(((W - w) / 2, y + 20), label, font=self.f_part, fill=WHITE, stroke_width=5, stroke_fill=(0, 0, 0))
         if self.pointer and t >= self.pointer:
             self._pointer(d, t - self.pointer)
-        elif t >= fx.HOOK_LEN or self.part == 2:
+        elif t >= fx.HOOK_LEN or self.part > 1:
             self._captions(d, t)
         if self.part == 1:
             fx.hook(img, t, self.story.hook, 1400, ACCENT, font)
@@ -287,8 +308,8 @@ class Renderer:
     def _pointer(self, d: ImageDraw.ImageDraw, since: float) -> None:
         size = int(108 * (1 + 0.5 * max(0.0, 1 - since / 0.2)))
         f, y = font("Black", size), 1340
-        for ln, color in (("TEIL 2", GOLD), ("AUF MEINEM PROFIL", WHITE)):
-            f = f if ln == "TEIL 2" else font("Black", int(size * 0.72))
+        for ln, color in ((f"TEIL {self.part + 1}", GOLD), ("AUF MEINEM PROFIL", WHITE)):
+            f = f if color == GOLD else font("Black", int(size * 0.72))
             d.text(((W - d.textlength(ln, font=f)) / 2, y), ln, font=f, fill=color, stroke_width=9, stroke_fill=(0, 0, 0))
             y += int(size * 1.1)
 

@@ -41,7 +41,7 @@ def daily(kind: str, n: int, out: str) -> str:
         return f"Wusstest du das? 🦊 {f.title}\n#wusstestdu #fakten #wissen #lernenmittiktok #{f.tag}"
     if kind == "grusel":
         return make_teaser(n, out)
-    day = n // 3
+    day = n // 4
     if day % 2:
         monthly, years = SAVINGS[day // 2 % len(SAVINGS)]
         make_savings(monthly, years, 7, out)
@@ -79,7 +79,7 @@ def make_teaser(n: int, out: str) -> str:
         d.text(((stories.W - d.textlength(text, font=f)) / 2, y), text, font=f, fill=(255, 255, 255),
                stroke_width=8, stroke_fill=(0, 0, 0))
     img.save(out, quality=92)
-    return f"Heute 18 Uhr: {story.title} 👻\n#grusel #gruselgeschichte #spukhaus #animation #fy"
+    return f"Heute 18 Uhr: {story.title} – Teil {part} 👻\n#grusel #gruselgeschichte #spukhaus #animation #fy"
 
 
 def make(title: str, text: str, tag: str, out: str) -> None:

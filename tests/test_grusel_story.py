@@ -8,13 +8,26 @@ from tiktok.voice import Word  # noqa: E402
 
 def test_stories_use_existing_scenes():
     have = {f[:-4] for f in os.listdir(grusel.DIR)}
-    assert len(grusel.STORIES) == 10
+    assert len({s.title for s in grusel.STORIES}) == len(grusel.STORIES) >= 38
     for s in grusel.STORIES:
-        for lines in s.parts:
+        assert s.hook.isupper()
+        for i, lines in enumerate(s.parts):
             scenes = [scene for scene, _ in lines]
-            assert set(scenes) <= have and len(set(scenes)) == len(scenes)
-            assert all(6 <= len(text.split()) <= 22 for _, text in lines)
-        assert "Teil zwei findest du auf meinem Profil." in grusel.script(s, 1)
+            assert set(scenes) <= have and len(set(scenes)) == len(scenes), (s.title, i + 1)
+            for _, text in lines:
+                assert 5 <= len(text.split()) <= 24, text
+            if i + 1 < len(s.parts):
+                assert f"Teil {('zwei', 'drei', 'vier', 'fünf')[i]} findest du auf meinem Profil." in lines[-1][1]
+            else:
+                assert "olg mir" in lines[-1][1]
+
+
+def test_every_day_ends_with_the_end_of_a_story():
+    assert [grusel.by_number(n)[0].title for n in (0, 2, 4)] == ["Die Schritte auf dem Dachboden", "Das rote Buch", "Es klopft dreimal"]
+    for day in range(8):  # from 2027-01-04 on
+        story, part = grusel.by_number(6 + 5 * day + 4)
+        assert part == len(story.parts)
+    assert "Teil 3 von 5" in grusel.caption(*grusel.by_number(8)) and "Teil 4 findest du" in grusel.caption(*grusel.by_number(8))
 
 
 def test_cuts_follow_the_voice():

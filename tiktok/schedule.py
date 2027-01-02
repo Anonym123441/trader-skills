@@ -22,10 +22,11 @@ TIMES = {
     "finance": ("09:15", "13:15", "15:15", "17:15"),  # with the cartoon series 5 a day
     "toon": ("19:15",),  # cartoon series with Ben and Tim, also on the finance account
     "stories": ("09:00", "12:00", "15:00", "18:00", "20:30"),
-    "grusel": ("18:00", "20:30"),  # part 1 and part 2 of one story
+    "grusel": ("09:30", "12:30", "15:30", "18:00", "20:30"),  # part 1, part 2, part 1, … also over night
 }
 # creanex1 is "geschichten" (haunted house); the fox has its own account.
 ACCOUNT = {"finance": "finanzen", "toon": "finanzen", "stories": "fuchs", "grusel": "geschichten"}
+FIVE_GRUSEL = date(2027, 1, 4)  # before that only the last two times of a day
 AHEAD = timedelta(hours=30)
 LATE = timedelta(minutes=10)  # a time that has just passed is still used (posted at once), older ones are left out
 # First topics: the facts added on 2027-01-01, and the finance topic the old daily formula had reached.
@@ -36,6 +37,8 @@ KINDS = {"comic": ("toon",), "grusel": ("grusel",), "finanzen": ("finance",), "f
 def _slots(kind: str, now: datetime) -> list[datetime]:
     days = [now.date() + timedelta(days=d) for d in (0, 1, 2)]
     every = [datetime.combine(d, time.fromisoformat(t), BERLIN) for d in days for t in TIMES[kind]]
+    if kind == "grusel":
+        every = [t for t in every if t.date() >= FIVE_GRUSEL or t.strftime("%H:%M") in TIMES[kind][3:]]
     return [t for t in every if now - LATE <= t <= now + AHEAD]
 
 
@@ -60,8 +63,6 @@ def plan(state: dict, now: datetime, kind: str = "auto") -> dict[str, list[dict]
             key = t.strftime("%Y-%m-%d %H:%M")
             if key in s["done"]:
                 continue
-            if k == "grusel" and s["next"] % 2 == 0 and key[11:] != TIMES[k][0]:
-                continue  # a story starts with part 1 at the first time of a day
             s["done"].append(key)
             out[k].append({"n": s["next"], "at": t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")})
             s["next"] += 1
