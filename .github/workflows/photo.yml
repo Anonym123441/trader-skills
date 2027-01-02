@@ -1,5 +1,5 @@
 name: photo
-# Only by hand: posts one picture from tiktok/photos on TikTok at once.
+# Only by hand: posts one picture from tiktok/photos on TikTok.
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +13,9 @@ on:
         type: choice
         options: [fuchs, geschichten, finanzen]
         default: fuchs
+      at:
+        description: "UTC-Zeit, z. B. 2027-01-03T09:30:00.000Z (leer = sofort)"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -37,4 +40,5 @@ jobs:
           FILE: ${{ inputs.file }}
           CAPTION: ${{ inputs.caption }}
           ACCOUNT: ${{ inputs.account }}
-        run: python -m tiktok.photo post --file "tiktok/photos/$FILE" --caption "$CAPTION" --account "$ACCOUNT"
+          AT: ${{ inputs.at }}
+        run: python -m tiktok.photo post --file "tiktok/photos/$FILE" --caption "$CAPTION" --account "$ACCOUNT" --at "$AT"

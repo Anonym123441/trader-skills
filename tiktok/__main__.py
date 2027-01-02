@@ -68,13 +68,10 @@ def build(args) -> tuple[str, str]:
         asset, year = topics[args.index % len(topics)]
     else:
         asset, year = finance.topic_for(day, pick_slot(args))
-    since = date(year, 1, 1)
     if args.sample:
-        series, fx = prices.sample(since, growth=args.sample_growth), None
+        story = finance.compute(asset, prices.sample(date(year, 1, 1), growth=args.sample_growth), None)
     else:
-        series = prices.monthly(asset.yahoo, since, asset.stooq)
-        fx = prices.monthly("EURUSD=X", since) if asset.currency == "USD" else None
-    story = finance.compute(asset, series, fx)
+        story = finance_story(asset, year)
     sentences = finance.script(story)
     text = " ".join(sentences)
     print(text)
@@ -88,6 +85,13 @@ def build(args) -> tuple[str, str]:
         f.write(cap + "\n")
     print(f"video: {stem}.mp4")
     return stem + ".mp4", cap
+
+
+def finance_story(asset, year: int):
+    """The real development of 100 € since January of that year."""
+    since = date(year, 1, 1)
+    series = prices.monthly(asset.yahoo, since, asset.stooq)
+    return finance.compute(asset, series, prices.monthly("EURUSD=X", since) if asset.currency == "USD" else None)
 
 
 def _notify(text: str) -> None:
@@ -115,6 +119,24 @@ def post_tiktok(args, path: str, cap: str) -> None:
         _notify(f"TikTok ({account}): {status}")
     else:
         print(f"tiktok {account}: not connected")
+
+
+def post_photo(args) -> None:
+    """Once a day a picture as well, planned together with one of the videos (photo.WHEN)."""
+    from . import buffer, photo
+    at = photo.time_for(args.kind, args.at)
+    if not at or not buffer.enabled():
+        return
+    account = schedule.ACCOUNT[args.kind]
+    try:
+        path = f"{args.out}/photo-{args.index}.jpg"
+        text = photo.daily(args.kind, args.index, path)
+        status = buffer.post(account, path, text, at, kind="image")
+        print(f"photo {account}: {status}")
+        _notify(f"TikTok-Foto ({account}): {status}")
+    except Exception as e:  # noqa: BLE001
+        print(f"Photo ERROR: {e}", file=sys.stderr)
+        _notify(f"TikTok-Foto ({account}) FEHLER: {e}")
 
 
 def post_youtube(args, path: str, cap: str) -> None:
@@ -160,6 +182,8 @@ def main(argv: list[str] | None = None) -> int:
             post_tiktok(args, path, cap)
         if args.post and args.kind == "grusel":
             post_youtube(args, path, cap)
+        if args.post:
+            post_photo(args)
     except Exception as e:  # noqa: BLE001
         print(f"ERROR: {e}", file=sys.stderr)
         if args.send and os.environ.get("TELEGRAM_BOT_TOKEN"):
