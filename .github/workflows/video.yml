@@ -77,11 +77,12 @@ jobs:
       - name: Install
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-inter
-          pip install -q pillow requests
+          sudo apt-get install -y -qq ffmpeg fonts-inter libegl1 libgl1
+          pip install -q pillow requests edge-tts azure-cognitiveservices-speech numpy skia-python
       - name: Make the video and send it to Telegram
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY || secrets.ACURE_SPEECH_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
@@ -116,8 +117,8 @@ jobs:
       - name: Install
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-inter
-          pip install -q pillow requests edge-tts azure-cognitiveservices-speech
+          sudo apt-get install -y -qq ffmpeg fonts-inter libegl1 libgl1
+          pip install -q pillow requests edge-tts azure-cognitiveservices-speech numpy skia-python
       - name: Make the story video and send it to Telegram
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}

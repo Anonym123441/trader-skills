@@ -25,17 +25,18 @@ def pick_slot(args) -> int:
 
 
 def build_story(args) -> tuple[str, str]:
-    from . import stories
+    from . import stories, toon
     day = date.fromisoformat(args.date) if args.date else date.today()
     slot = pick_slot(args)
     fact = stories.by_number(args.index) if args.index is not None else stories.fact_for(day, slot)
-    text = " ".join(stories.script(fact))
+    episode = toon.fact_episode(fact)  # drawn cartoon since 2027-01-02
+    text = toon.script(episode)
     print(text)
     os.makedirs(args.out, exist_ok=True)
     stem = f"{args.out}/{day.isoformat()}-story-{slot if args.index is None else args.index}"
     engine = args.tts or os.environ.get("STORY_TTS") or "edge"
     words = voice.speak_any(text, stem + ".mp3", engine)
-    stories.make_video(fact, words, stem + ".mp3", render.audio_length(stem + ".mp3"), stem + ".mp4")
+    toon.make_video(episode, words, stem + ".mp3", render.audio_length(stem + ".mp3"), stem + ".mp4")
     print(f"video: {stem}.mp4 (voice: {engine})")
     return stem + ".mp4", stories.caption(fact)
 
@@ -89,14 +90,15 @@ def build(args) -> tuple[str, str]:
         story = finance.compute(asset, prices.sample(date(year, 1, 1), growth=args.sample_growth), None)
     else:
         story = finance_story(asset, year)
-    sentences = finance.script(story)
-    text = " ".join(sentences)
+    from . import toon
+    episode = toon.price_episode(story)  # drawn cartoon with Ben and Tim since 2027-01-02
+    text = toon.script(episode)
     print(text)
     os.makedirs(args.out, exist_ok=True)
     stem = f"{args.out}/{day.isoformat()}-{asset.tag or asset.yahoo}-{year}"
     mp3 = stem + ".mp3"
-    words = voice.speak_any(text, mp3, args.tts or os.environ.get("FINANCE_TTS") or "elevenlabs")
-    render.make_video(story, sentences, words, mp3, render.audio_length(mp3), stem + ".mp4")
+    words = voice.speak_any(text, mp3, args.tts or os.environ.get("FINANCE_TTS") or "edge", rate="+6%")
+    toon.make_video(episode, words, mp3, render.audio_length(mp3), stem + ".mp4")
     cap = finance.caption(story)
     with open(stem + ".txt", "w") as f:
         f.write(cap + "\n")

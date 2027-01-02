@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from datetime import datetime, timezone
 
 import requests
@@ -68,6 +69,7 @@ def on_youtube(when: datetime, start: str, really: bool) -> str:
                                             "publicStatsViewable") if k in video["status"]}
     youtube._checked(requests.put(f"{youtube.API}/youtube/v3/videos", params={"part": "status"}, timeout=30, headers=youtube._auth(token),
                                   json={"id": video["id"], "status": {**keep, "privacyStatus": "private"}}))
+    time.sleep(8)  # the answer is old for a moment
     after = get("videos", part="status", id=video["id"])["items"][0]["status"]
     if after["privacyStatus"] != "private" or after.get("publishAt"):
         raise RuntimeError("YouTube: the time is still set")

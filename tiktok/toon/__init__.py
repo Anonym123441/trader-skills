@@ -1,10 +1,13 @@
 """Cartoon series about money with the friends Ben and Tim, for geld.zeitreise. Needs skia-python and numpy."""
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from PIL import Image
 
 from .. import fx, render
 from ..voice import Word
+from .words import figure
 
 # The voice reads number words better; the subtitles show figures.
 SHOW = {"hundert": "100", "zehntausend": "10.000", "zwölftausend": "12.000", "siebzehntausend": "17.000",
@@ -43,6 +46,10 @@ def _bare(text: str) -> str:
     return text.strip(".,:!?")
 
 
+def _shown(word: str) -> str:
+    return SHOW.get(word) or figure(word) or word
+
+
 class Player:
     def __init__(self, ep, words: list[Word], audio_len: float):
         import skia
@@ -57,7 +64,11 @@ class Player:
             self.plan.append([scene, settings, max(0.0, part[0].start - 0.1) if self.plan else 0.0, part])
         for i, p in enumerate(self.plan):
             p.append(self.plan[i + 1][2] if i + 1 < len(self.plan) else self.dur)
-        shown = [Word(w.text.replace(_bare(w.text), SHOW.get(_bare(w.text), _bare(w.text))), w.start, w.end) for w in words]
+            if p[0].__module__.endswith(".fox"):  # its pictures and figures appear with their word
+                from .fox import hits
+                pics, figs = hits(ep.lines[i][2])
+                p[1] = {**p[1], "pics": [(x, p[3][j].start - p[2]) for j, x in pics], "figs": [(x, p[3][j].start - p[2]) for j, x in figs]}
+        shown = [Word(w.text.replace(_bare(w.text), _shown(_bare(w.text))), w.start, w.end) for w in words]
         self.caps = render.chunks(shown, 3)
         self.surface = skia.Surface(draw.W, draw.H)
 
@@ -67,6 +78,9 @@ class Player:
             out.append(("whoosh", max(0.0, a - 0.1)))
             kind = {"giant": "kaching", "notes": "kaching", "grow": "kaching", "ten": "kaching", "crash": "thud", "debt": "thud",
                     "bars": "pop", "hold": "pop", "ask": "pop", "feed": "pop"}.get(scene.__name__)
+            settings = self.plan[i][1]
+            for x in (settings.get("figs") or settings.get("pics", ()))[:3]:
+                out.append(("pop", max(0.0, a + x[1])))
             if kind:
                 out.append((kind, b - 0.9 if kind == "kaching" and scene.__name__ != "notes" else a + (b - a) * 0.4))
         return out
@@ -114,6 +128,25 @@ class Player:
                 d.text(c, w.text, x, y, 88, "#fde047" if w is active else "#ffffff", stroke=18, align=0)
                 x += f.measureText(w.text) + space
             y += 104
+
+
+@dataclass(frozen=True)
+class Episode:
+    title: str
+    lines: list
+
+
+def fact_episode(fact) -> Episode:
+    """A fact of the fox as a cartoon."""
+    from .. import stories
+    from .fox import lines
+    return Episode(fact.title, lines(fact, stories.script(fact)))
+
+
+def price_episode(story) -> Episode:
+    """What became of 100 euros (finance.Story) as a cartoon with Ben and Tim."""
+    from .prices import lines
+    return Episode(f"100 € in {story.asset.short}", lines(story))
 
 
 def make_video(ep, words: list[Word], audio: str, audio_len: float, out: str) -> None:
