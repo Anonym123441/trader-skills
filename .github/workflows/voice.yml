@@ -1,0 +1,41 @@
+name: voice
+# Only by hand: lets the free voice read a text and keeps the sound and the word times for a few days. Posts nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: "Text zum Vorlesen"
+        required: true
+      rate:
+        description: "Tempo"
+        default: "+6%"
+permissions:
+  contents: read
+jobs:
+  voice:
+    if: github.repository == 'Anonym123441/trader-skills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests edge-tts
+      - name: Speak
+        env:
+          TEXT: ${{ inputs.text }}
+          RATE: ${{ inputs.rate }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from dataclasses import asdict
+          from tiktok import voice
+          words = voice.speak_edge(os.environ["TEXT"], "voice.mp3", rate=os.environ["RATE"])
+          json.dump([asdict(w) for w in words], open("voice.json", "w"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice
+          path: voice.*
+          retention-days: 3
