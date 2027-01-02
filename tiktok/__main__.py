@@ -105,7 +105,7 @@ def post_tiktok(args, path: str, cap: str) -> None:
     poster = buffer if buffer.enabled() else poster  # never both, or videos would appear twice
     account = schedule.ACCOUNT[args.kind]
     try:
-        status = poster.post(account, path, cap)
+        status = buffer.post(account, path, cap, args.at) if poster is buffer else poster.post(account, path, cap)
     except Exception as e:  # noqa: BLE001
         print(f"TikTok ERROR: {e}", file=sys.stderr)
         _notify(f"TikTok ({account}) FEHLER: {e}")
@@ -122,7 +122,7 @@ def post_youtube(args, path: str, cap: str) -> None:
     if args.index is None or args.index in youtube.UPLOADED or not youtube.enabled():
         return
     try:
-        _notify(f"YouTube: {youtube.post(path, youtube.title(args.index), cap)}")
+        _notify(f"YouTube: {youtube.post(path, youtube.title(args.index), cap, args.at)}")
         print("youtube: uploaded")
     except Exception as e:  # noqa: BLE001
         print(f"YouTube ERROR: {type(e).__name__}", file=sys.stderr)
@@ -139,6 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--slot", type=int, default=int(os.environ["SLOT"]) if os.environ.get("SLOT") else None,
                     help="which video of the day (0, 1, 2)")
     ap.add_argument("--index", type=int, help="running topic number from tiktok.schedule")
+    ap.add_argument("--at", default="", help="publish at this UTC time instead of now")
     ap.add_argument("--out", default="videos")
     ap.add_argument("--sample", action="store_true", help="made-up prices, no data download")
     ap.add_argument("--sample-growth", type=float, default=40.0)

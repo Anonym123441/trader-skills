@@ -1,9 +1,9 @@
 name: video
 on:
+  # Every run prepares all videos of the next 30 hours (tiktok/schedule.py), Buffer and YouTube publish them on
+  # time. So it does not matter when a run starts, as long as there is one a day.
   schedule:
-    # GitHub starts these late or not at all, so it is asked often. tiktok/schedule.py decides what is due.
-    - cron: "8,23,38,53 7-21 * * *"
-  # The trader workflow is started punctually every 10 minutes, so each of its runs also asks what is due.
+    - cron: "8,38 * * * *"
   workflow_run:
     workflows: [trader]
     types: [completed]
@@ -56,7 +56,12 @@ jobs:
           git push -q origin video-state
   finance:
     needs: plan
-    if: needs.plan.outputs.finance != ''
+    if: needs.plan.outputs.finance != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        video: ${{ fromJSON(needs.plan.outputs.finance) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -79,17 +84,23 @@ jobs:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY }}
-          INDEX: ${{ needs.plan.outputs.finance }}
-        run: python -m tiktok finance --index "$INDEX" --send --post --out videos
+          INDEX: ${{ matrix.video.n }}
+          AT: ${{ matrix.video.at }}
+        run: python -m tiktok finance --index "$INDEX" --at "$AT" --send --post --out videos
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: videos
+          name: videos-${{ matrix.video.n }}
           path: videos/
           retention-days: 14
   stories:
     needs: plan
-    if: needs.plan.outputs.stories != ''
+    if: needs.plan.outputs.stories != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        video: ${{ fromJSON(needs.plan.outputs.stories) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -113,17 +124,23 @@ jobs:
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY }}
-          INDEX: ${{ needs.plan.outputs.stories }}
-        run: python -m tiktok stories --index "$INDEX" --send --post --out videos
+          INDEX: ${{ matrix.video.n }}
+          AT: ${{ matrix.video.at }}
+        run: python -m tiktok stories --index "$INDEX" --at "$AT" --send --post --out videos
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: story-videos
+          name: story-videos-${{ matrix.video.n }}
           path: videos/
           retention-days: 14
   grusel:
     needs: plan
-    if: needs.plan.outputs.grusel != ''
+    if: needs.plan.outputs.grusel != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        video: ${{ fromJSON(needs.plan.outputs.grusel) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -149,11 +166,12 @@ jobs:
           TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-          INDEX: ${{ needs.plan.outputs.grusel }}
-        run: python -m tiktok grusel --index "$INDEX" --send --post --out videos
+          INDEX: ${{ matrix.video.n }}
+          AT: ${{ matrix.video.at }}
+        run: python -m tiktok grusel --index "$INDEX" --at "$AT" --send --post --out videos
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: grusel-videos
+          name: grusel-videos-${{ matrix.video.n }}
           path: videos/
           retention-days: 14

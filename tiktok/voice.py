@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import os
+import time
 from dataclasses import dataclass
 
 import requests
@@ -61,6 +62,7 @@ def speak(text: str, out_mp3: str, voice: str | None = None) -> list[Word]:
 
 
 EDGE_VOICE = "de-DE-ConradNeural"
+EDGE_WAITS = (15, 45, 90, 180)  # seconds between the attempts
 
 
 def speak_edge(text: str, out_mp3: str, voice: str | None = None, rate: str = "+8%", pitch: str = "+0Hz") -> list[Word]:
@@ -82,8 +84,17 @@ def speak_edge(text: str, out_mp3: str, voice: str | None = None, rate: str = "+
                     t0 = chunk["offset"] / 1e7
                     words.append(Word(chunk["text"], t0, t0 + chunk["duration"] / 1e7))
 
-    asyncio.run(run())
-    return _punctuate(words, text)
+    for wait in (*EDGE_WAITS, None):  # the free service refuses now and then
+        words.clear()
+        try:
+            asyncio.run(run())
+            return _punctuate(words, text)
+        except Exception as e:  # noqa: BLE001
+            if wait is None:
+                raise
+            print(f"voice failed ({type(e).__name__}), trying again in {wait} s")
+            time.sleep(wait)
+    raise AssertionError("unreachable")
 
 
 def _punctuate(words: list[Word], text: str) -> list[Word]:

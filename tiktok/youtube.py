@@ -15,7 +15,7 @@ import time
 
 import requests
 
-from . import poster
+from . import poster, schedule
 
 AUTH = "https://oauth2.googleapis.com"
 API = "https://www.googleapis.com"
@@ -93,11 +93,12 @@ def channel(token: str) -> str:
     return items[0]["snippet"]["title"]
 
 
-def upload(token: str, path: str, title: str, description: str) -> str:
-    """Uploads the video as public and returns its id. Never repeated, or it could appear twice."""
+def upload(token: str, path: str, title: str, description: str, at: str = "") -> str:
+    """Uploads the video, public from the UTC time `at` on (at once if empty), and returns its id. Never repeated, or it could appear twice."""
     body = {"snippet": {"title": title[:100], "description": description, "categoryId": "24",
                         "defaultLanguage": "de", "defaultAudioLanguage": "de"},
-            "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
+            "status": {**({"privacyStatus": "private", "publishAt": at} if at else {"privacyStatus": "public"}),
+                       "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
     r = requests.post(f"{API}/upload/youtube/v3/videos", json=body, timeout=60,
                       params={"uploadType": "resumable", "part": "snippet,status"},
                       headers={**_auth(token), "X-Upload-Content-Type": "video/mp4",
@@ -134,9 +135,12 @@ def stats(token: str) -> str:
     return "\n".join(lines)
 
 
-def post(path: str, title: str, description: str, sleep=time.sleep) -> str:
+def post(path: str, title: str, description: str, at: str = "", sleep=time.sleep) -> str:
     token = access_token()
-    video = upload(token, path, title, description)
+    at = at if schedule.ahead(at) else ""
+    video = upload(token, path, title, description, at)
+    if at:
+        return f"geplant für {schedule.berlin(at)}"
     sleep(60)  # YouTube may lock the video shortly after the upload
     state = privacy(token, video)
     words = {"public": "öffentlich ✅", "private": "auf privat gesperrt ❌"}.get(state, state)

@@ -11,52 +11,56 @@ def at(day, clock):
     return datetime.fromisoformat(f"2027-01-{day:02}T{clock}").replace(tzinfo=schedule.BERLIN)
 
 
-def run(state, start, end, step):
-    out, now = [], start
-    while now <= end:
-        out += [(k, n, now) for k, n in schedule.plan(state, now).items()]
-        now += timedelta(minutes=step)
-    return out
+def run(state, times):
+    """All planned videos as (kind, number, Berlin time)."""
+    return [(k, v["n"], datetime.fromisoformat(v["at"].replace("Z", "+00:00")).astimezone(schedule.BERLIN))
+            for now in times for k, vs in schedule.plan(state, now).items() for v in vs]
 
 
-def test_first_run_does_not_catch_up():
-    assert schedule.plan({}, at(1, "14:00")) == {}
-
-
-def test_normal_month():
-    state = {}
-    schedule.plan(state, at(1, "23:00"))
-    out = run(state, at(2, "00:00"), at(31, "23:59"), 15)
-    per_day = Counter((k, t.date()) for k, _, t in out)
-    assert all(per_day[("stories", d)] == 5 and per_day[("grusel", d)] == 2 and per_day[("finance", d)] == 3 for d in {t.date() for *_, t in out})
+def check_month(out):
+    days = Counter((k, t.date()) for k, _, t in out)
+    full = [at(d, "12:00").date() for d in range(3, 30)]
+    assert all((days["stories", d], days["grusel", d], days["finance", d]) == (5, 2, 3) for d in full)
+    assert len({(k, t) for k, _, t in out}) == len(out)
     topics = finance.topics()
     used = [topics[n % len(topics)] for k, n, _ in out if k == "finance"]
     assert len(set(used)) == len(used)
-    shown = [stories.by_number(n) for k, n, _ in out if k == "stories"][:90]
-    assert len({f.title for f in shown}) == 90
-    parts = [(grusel.by_number(n)[1], t.hour) for k, n, t in out if k == "grusel"]
-    assert set(parts) == {(1, 18), (2, 20)}  # part 2 follows on the same evening
-    assert [f.kind for f in shown[:5]] == ["fact", "whatif", "fact", "fact", "whatif"]
+    assert len({stories.by_number(n).title for k, n, _ in out[:] if k == "stories" and n < schedule.FIRST["stories"] + 90}) == 90
+    parts = {(grusel.by_number(n)[1], t.strftime("%H:%M")) for k, n, t in out if k == "grusel"}
+    assert parts == {(1, "18:00"), (2, "20:30")}
 
 
-def test_late_runs_are_caught_up_with_a_gap():
-    state = {}
-    schedule.plan(state, at(1, "23:00"))
-    out = [t for k, _, t in run(state, at(2, "14:00"), at(2, "23:59"), 10) if k == "stories"]
-    assert len(out) == 5
-    assert all(b - a >= schedule.GAP for a, b in zip(out, out[1:]))
-    assert schedule.plan(state, at(3, "03:00")) == {}
+def test_one_run_a_day_is_enough():
+    check_month(run({}, [at(d, "21:11") for d in range(1, 31)]))
+    check_month(run({}, [at(d, "14:11") for d in range(1, 31)]))
 
 
-def test_same_time_is_never_used_twice():
-    state = {}
-    schedule.plan(state, at(1, "23:00"))
-    assert set(schedule.plan(state, at(2, "09:20"))) == {"finance", "stories"}
-    assert schedule.plan(state, at(2, "09:21")) == {}
+def test_many_runs_plan_nothing_twice():
+    check_month(run({}, [at(1, "00:00") + timedelta(minutes=30 * i) for i in range(48 * 30)]))
+
+
+def test_old_state_and_missed_times():
+    state = {"finance": {"day": "2027-01-02", "done": ["09:15"], "last": "x", "next": 7},
+             "stories": {"day": "2027-01-02", "done": ["09:00"], "last": "x", "next": 63},
+             "grusel": {"day": "2027-01-02", "done": [], "last": None, "next": 2}}
+    out = run(state, [at(2, "13:20")])
+    assert [(n, t.strftime("%d %H:%M")) for k, n, t in out if k == "stories"][:3] == [(63, "02 15:00"), (64, "02 18:00"), (65, "02 20:30")]
+    assert [(n, t.strftime("%d %H:%M")) for k, n, t in out if k == "finance"][:2] == [(7, "02 13:15"), (8, "02 17:15")]
+    assert run(state, [at(2, "13:21")]) == []
+
+
+def test_missed_part_1_moves_the_story_to_the_next_day():
+    out = [(n, t.strftime("%d %H:%M")) for k, n, t in run({}, [at(2, "19:00")]) if k == "grusel"]
+    assert out == [(0, "03 18:00"), (1, "03 20:30")]
 
 
 def test_manual_run_takes_the_next_topic():
     state = {}
     first = schedule.plan(state, at(2, "08:00"), "fuchs")
-    assert first == {"stories": schedule.FIRST["stories"]}
-    assert schedule.plan(state, at(2, "10:00"))["stories"] == first["stories"] + 1
+    assert first["stories"] == [{"n": schedule.FIRST["stories"], "at": ""}] and first["finance"] == []
+    assert schedule.plan(state, at(2, "08:00"))["stories"][0]["n"] == schedule.FIRST["stories"] + 1
+
+
+def test_ahead():
+    assert not schedule.ahead("") and not schedule.ahead("2020-01-01T00:00:00.000Z") and schedule.ahead("2999-01-01T00:00:00.000Z")
+    assert schedule.berlin("2027-01-02T14:00:00.000Z") == "02.01. 15:00 Uhr"

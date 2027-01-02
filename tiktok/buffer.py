@@ -13,6 +13,8 @@ import time
 
 import requests
 
+from . import schedule
+
 API = "https://api.buffer.com"
 UPLOADS = "https://uploads.buffer.com/uploads"
 MAX_UPLOAD = 100_000_000  # larger files would need a multi-part upload
@@ -91,21 +93,25 @@ def post_status(post_id: str) -> tuple[str, str]:
     return str(p["status"]), (p.get("error") or {}).get("message") or ""
 
 
-def post(account: str, video: str, caption: str) -> str | None:
-    """Publish now. Returns the status, or None if no Buffer channel is set for this account."""
+def post(account: str, video: str, caption: str, at: str = "") -> str | None:
+    """Publish at the UTC time `at` (now if it is empty or over). Returns the status, or None if no Buffer channel is set for this account."""
     wanted = os.environ.get(f"BUFFER_CHANNEL_{account.upper()}", "").strip()
     if not wanted:
         return None
     channel = find_channel(wanted, channels())
     asset = upload(video, channel["org"])
+    later = schedule.ahead(at)
     # Never repeated automatically: a second try could publish the video twice.
     res = _query(CREATE, {"input": {
-        "channelId": channel["id"], "text": caption[:2200], "schedulingType": "automatic", "mode": "shareNow",
+        "channelId": channel["id"], "text": caption[:2200], "schedulingType": "automatic",
+        **({"mode": "customScheduled", "dueAt": at} if later else {"mode": "shareNow"}),
         "assets": [{"video": {"id": asset}}],
         "metadata": {"tiktok": {"isAiGenerated": True}},  # computer-generated voice
     }})["createPost"]
     if not res.get("post"):
         raise RuntimeError(f"Buffer: {res.get('message') or 'Post wurde nicht angelegt'}")
+    if later:
+        return f"geplant für {schedule.berlin(at)}"
     status = "an Buffer übergeben"
     for _ in range(18):
         time.sleep(10)

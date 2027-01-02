@@ -75,17 +75,17 @@ def test_haunted_house_goes_to_youtube_once(google, monkeypatch):
 
     from tiktok import __main__ as cli
     sent, said = [], []
-    monkeypatch.setattr(youtube, "post", lambda path, title, cap: sent.append(title) or "ok")
+    monkeypatch.setattr(youtube, "post", lambda path, title, cap, at: sent.append(title) or "ok")
     monkeypatch.setattr(cli, "_notify", said.append)
-    cli.post_youtube(argparse.Namespace(index=0), "v.mp4", "c")  # the test upload already put this one there
+    cli.post_youtube(argparse.Namespace(index=0, at=""), "v.mp4", "c")  # the test upload already put this one there
     assert not sent
-    cli.post_youtube(argparse.Namespace(index=1), "v.mp4", "c")
+    cli.post_youtube(argparse.Namespace(index=1, at=""), "v.mp4", "c")
     assert "Teil 2" in sent[0] and said == ["YouTube: ok"]
 
     def broken(*a):
         raise RuntimeError("kaputt")
     monkeypatch.setattr(youtube, "post", broken)
-    cli.post_youtube(argparse.Namespace(index=2), "v.mp4", "c")  # must not stop the run
+    cli.post_youtube(argparse.Namespace(index=2, at=""), "v.mp4", "c")  # must not stop the run
     assert "FEHLER" in said[-1]
 
 
@@ -115,3 +115,12 @@ def test_slow_telegram_does_not_stop_the_posts(monkeypatch):
     monkeypatch.setattr(cli, "post_youtube", lambda *a: posted.append("youtube"))
     assert cli.main(["grusel", "--index", "1", "--send", "--post"]) == 0
     assert posted == ["tiktok", "youtube"]
+
+
+def test_youtube_gets_the_time(google, tmp_path):
+    youtube.connect(lambda t: None, sleep=lambda s: None)
+    video = tmp_path / "v.mp4"
+    video.write_bytes(b"x")
+    assert "geplant" in youtube.post(str(video), "T", "D", "2999-01-02T17:00:00.000Z")
+    status = google["calls"][-1][1]["json"]["status"]
+    assert (status["privacyStatus"], status["publishAt"]) == ("private", "2999-01-02T17:00:00.000Z")

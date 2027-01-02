@@ -1,0 +1,40 @@
+import os
+import sys
+import types
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tiktok import voice  # noqa: E402
+
+
+def service(monkeypatch, failures):
+    tries = []
+
+    class Communicate:
+        def __init__(self, *a, **kw):
+            tries.append(1)
+
+        async def stream(self):
+            yield {"type": "WordBoundary", "offset": 0, "duration": 1e7, "text": "Hallo"}
+            if len(tries) <= failures:
+                raise ConnectionError("closed")
+            yield {"type": "audio", "data": b"mp3"}
+
+    monkeypatch.setitem(sys.modules, "edge_tts", types.SimpleNamespace(Communicate=Communicate))
+    monkeypatch.setattr(voice.time, "sleep", lambda s: None)
+    return tries
+
+
+def test_free_voice_is_tried_again(monkeypatch, tmp_path):
+    tries = service(monkeypatch, 2)
+    words = voice.speak_edge("Hallo!", str(tmp_path / "a.mp3"))
+    assert [w.text for w in words] == ["Hallo!"] and len(tries) == 3
+    assert (tmp_path / "a.mp3").read_bytes() == b"mp3"
+
+
+def test_free_voice_gives_up_in_the_end(monkeypatch, tmp_path):
+    tries = service(monkeypatch, 99)
+    with pytest.raises(ConnectionError):
+        voice.speak_edge("Hallo!", str(tmp_path / "a.mp3"))
+    assert len(tries) == 5

@@ -98,10 +98,19 @@ def test_unknown_status_does_not_post_again(fake, video):
 
 def test_buffer_replaces_the_direct_upload(fake, video, monkeypatch):
     monkeypatch.setattr(poster, "post", lambda *a: pytest.fail("direct upload used"))
-    app.post_tiktok(argparse.Namespace(kind="grusel"), video, "Hi")
-    app.post_tiktok(argparse.Namespace(kind="finance"), video, "Hi")
+    app.post_tiktok(argparse.Namespace(kind="grusel", at=""), video, "Hi")
+    app.post_tiktok(argparse.Namespace(kind="finance", at=""), video, "Hi")
     assert len(creates(fake)) == 1
 
 
 def test_check(fake):
     assert "geschichten: Stories" in buffer.check()
+
+
+def test_video_is_handed_over_with_its_time(fake, video):
+    status = buffer.post("geschichten", video, "Hi", "2999-01-02T17:00:00.000Z")
+    sent = creates(fake)[0][1]["variables"]["input"]
+    assert "geplant für 02.01. 18:00 Uhr" == status
+    assert (sent["mode"], sent["dueAt"]) == ("customScheduled", "2999-01-02T17:00:00.000Z")
+    buffer.post("geschichten", video, "Hi", "2020-01-02T17:00:00.000Z")  # too late: at once
+    assert creates(fake)[1][1]["variables"]["input"]["mode"] == "shareNow" and "dueAt" not in creates(fake)[1][1]["variables"]["input"]

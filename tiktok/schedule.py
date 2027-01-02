@@ -1,9 +1,12 @@
-"""Decides which videos are due, so late or skipped GitHub runs are caught up and nothing is posted twice.
+"""Plans the videos of the next hours, so that no run has to start at an exact time.
 
-python -m tiktok.schedule --kind auto --state DIR    # writes finance=N / stories=N / grusel=N to $GITHUB_OUTPUT
+python -m tiktok.schedule --kind auto --state DIR    # writes finance=[..] / stories=[..] / grusel=[..] to $GITHUB_OUTPUT
 
-State (branch video-state, schedule.json), per kind: the day, the times already used today,
-the time of the last video, and `next`, the running number of the next topic.
+Every run takes all times of the next AHEAD hours that have no video yet. The videos are made right away and
+handed to Buffer and YouTube with their time, which then publish them punctually. One run a day is enough.
+
+State (branch video-state, schedule.json), per kind: `done`, the times that already have a video,
+and `next`, the running number of the next topic.
 """
 from __future__ import annotations
 
@@ -11,7 +14,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -22,37 +25,55 @@ TIMES = {
 }
 # creanex1 is "geschichten" (haunted house); the fox has its own account.
 ACCOUNT = {"finance": "finanzen", "stories": "fuchs", "grusel": "geschichten"}
-GAP = timedelta(minutes=90)  # between two videos of one account when catching up
-LAST = "22:30"  # nothing is posted later than this
+AHEAD = timedelta(hours=30)
+LATE = timedelta(minutes=10)  # a time that has just passed is still used (posted at once), older ones are left out
 # First topics: the facts added on 2027-01-01, and the finance topic the old daily formula had reached.
 FIRST = {"finance": date(2027, 1, 1).toordinal() * 3, "stories": 59, "grusel": 0}
 KINDS = {"grusel": ("grusel",), "finanzen": ("finance",), "fuchs": ("stories",), "beide": ("finance", "stories")}
 
 
-def plan(state: dict, now: datetime, kind: str = "auto") -> dict[str, int]:
-    """Returns {kind: topic number} for the videos to make now and updates `state`."""
+def _slots(kind: str, now: datetime) -> list[datetime]:
+    days = [now.date() + timedelta(days=d) for d in (0, 1, 2)]
+    every = [datetime.combine(d, time.fromisoformat(t), BERLIN) for d in days for t in TIMES[kind]]
+    return [t for t in every if now - LATE <= t <= now + AHEAD]
+
+
+def plan(state: dict, now: datetime, kind: str = "auto") -> dict[str, list[dict]]:
+    """Returns {kind: [{"n": topic number, "at": UTC time or "" for now}]} and updates `state`."""
     now = now.astimezone(BERLIN)
-    today, clock = now.date().isoformat(), now.strftime("%H:%M")
     out = {}
-    for k, times in TIMES.items():
-        passed = [t for t in times if t <= clock]
-        # Without a saved state the times that are already over today are not caught up.
-        s = state.setdefault(k, {"day": today, "done": passed, "last": None, "next": FIRST[k]})
-        if s["day"] != today:
-            s["day"], s["done"] = today, []
-        if kind == "auto":
-            due = [t for t in passed if t not in s["done"]]
-            lasts = [state[o]["last"] for o in state if ACCOUNT[o] == ACCOUNT[k] and state[o]["last"]]
-            waited = all(now - datetime.fromisoformat(x) >= GAP for x in lasts)
-            if not due or not waited or clock > LAST:
-                continue
-            s["done"].append(due[0])
-        elif k not in KINDS[kind]:
+    for k in TIMES:
+        s = state.setdefault(k, {"done": [], "next": FIRST[k]})
+        if "day" in s:  # state of the old version: times of one day
+            day = s.pop("day")
+            s["done"] = [f"{day} {t}" for t in s["done"]]
+            s.pop("last", None)
+        s["done"] = [d for d in s["done"] if d[:10] >= (now.date() - timedelta(days=1)).isoformat()]
+        out[k] = []
+        if kind != "auto":
+            if k in KINDS[kind]:
+                out[k].append({"n": s["next"], "at": ""})
+                s["next"] += 1
             continue
-        out[k] = s["next"]
-        s["next"] += 1
-        s["last"] = now.isoformat(timespec="seconds")
+        for t in _slots(k, now):
+            key = t.strftime("%Y-%m-%d %H:%M")
+            if key in s["done"]:
+                continue
+            if k == "grusel" and s["next"] % 2 == 0 and key[11:] != TIMES[k][0]:
+                continue  # a story starts with part 1 at the first time of a day
+            s["done"].append(key)
+            out[k].append({"n": s["next"], "at": t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")})
+            s["next"] += 1
     return out
+
+
+def ahead(at: str) -> bool:
+    """Is this UTC time far enough in the future to hand the video over with a time?"""
+    return bool(at) and datetime.fromisoformat(at.replace("Z", "+00:00")) > datetime.now(timezone.utc) + timedelta(minutes=5)
+
+
+def berlin(at: str) -> str:
+    return datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone(BERLIN).strftime("%d.%m. %H:%M Uhr")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -68,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     due = plan(state, datetime.now(BERLIN), a.kind)
     with open(path, "w") as f:
         json.dump(state, f, indent=1)
-    lines = "".join(f"{k}={due.get(k, '')}\n" for k in TIMES)
+    lines = "".join(f"{k}={json.dumps(due[k])}\n" for k in TIMES)
     print(lines, end="")
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
