@@ -13,7 +13,7 @@ on:
       kind:
         description: "Welche Videos?"
         type: choice
-        options: [auto, beide, finanzen, fuchs, grusel]
+        options: [auto, beide, finanzen, fuchs, grusel, comic]
         default: auto  # only what is due; the others make a video right away
 concurrency: video
 permissions:
@@ -27,6 +27,7 @@ jobs:
       finance: ${{ steps.plan.outputs.finance }}
       stories: ${{ steps.plan.outputs.stories }}
       grusel: ${{ steps.plan.outputs.grusel }}
+      toon: ${{ steps.plan.outputs.toon }}
     steps:
       - uses: actions/checkout@v4
       - name: Load state (branch video-state)
@@ -131,6 +132,46 @@ jobs:
         if: always()
         with:
           name: story-videos-${{ matrix.video.n }}
+          path: videos/
+          retention-days: 14
+  toon:
+    needs: plan
+    if: needs.plan.outputs.toon != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        video: ${{ fromJSON(needs.plan.outputs.toon) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-inter libegl1 libgl1
+          pip install -q pillow requests edge-tts numpy skia-python
+      - name: Make the cartoon video and send it to Telegram
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          STORY_TTS: ${{ vars.STORY_TTS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_CHANNEL_FINANZEN: ${{ vars.BUFFER_CHANNEL_FINANZEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_PRIVACY: ${{ vars.TIKTOK_PRIVACY }}
+          INDEX: ${{ matrix.video.n }}
+          AT: ${{ matrix.video.at }}
+        run: python -m tiktok toon --index "$INDEX" --at "$AT" --send --post --out videos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comic-videos-${{ matrix.video.n }}
           path: videos/
           retention-days: 14
   grusel:

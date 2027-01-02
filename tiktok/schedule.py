@@ -20,16 +20,17 @@ from zoneinfo import ZoneInfo
 BERLIN = ZoneInfo("Europe/Berlin")
 TIMES = {
     "finance": ("09:15", "13:15", "17:15"),
+    "toon": ("19:15",),  # cartoon series with Ben and Tim, also on the finance account
     "stories": ("09:00", "12:00", "15:00", "18:00", "20:30"),
     "grusel": ("18:00", "20:30"),  # part 1 and part 2 of one story
 }
 # creanex1 is "geschichten" (haunted house); the fox has its own account.
-ACCOUNT = {"finance": "finanzen", "stories": "fuchs", "grusel": "geschichten"}
+ACCOUNT = {"finance": "finanzen", "toon": "finanzen", "stories": "fuchs", "grusel": "geschichten"}
 AHEAD = timedelta(hours=30)
 LATE = timedelta(minutes=10)  # a time that has just passed is still used (posted at once), older ones are left out
 # First topics: the facts added on 2027-01-01, and the finance topic the old daily formula had reached.
-FIRST = {"finance": date(2027, 1, 1).toordinal() * 3, "stories": 59, "grusel": 0}
-KINDS = {"grusel": ("grusel",), "finanzen": ("finance",), "fuchs": ("stories",), "beide": ("finance", "stories")}
+FIRST = {"finance": date(2027, 1, 1).toordinal() * 3, "stories": 59, "grusel": 0, "toon": 0}
+KINDS = {"comic": ("toon",), "grusel": ("grusel",), "finanzen": ("finance",), "fuchs": ("stories",), "beide": ("finance", "stories")}
 
 
 def _slots(kind: str, now: datetime) -> list[datetime]:

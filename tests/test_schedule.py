@@ -20,7 +20,7 @@ def run(state, times):
 def check_month(out):
     days = Counter((k, t.date()) for k, _, t in out)
     full = [at(d, "12:00").date() for d in range(3, 30)]
-    assert all((days["stories", d], days["grusel", d], days["finance", d]) == (5, 2, 3) for d in full)
+    assert all((days["stories", d], days["grusel", d], days["finance", d], days["toon", d]) == (5, 2, 3, 1) for d in full)
     assert len({(k, t) for k, _, t in out}) == len(out)
     topics = finance.topics()
     used = [topics[n % len(topics)] for k, n, _ in out if k == "finance"]
