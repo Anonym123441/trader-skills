@@ -125,6 +125,7 @@ class Man:
             f=empty((0,0,0),s.root); ball(SH,(0,-.055,0),(.095,.17,.075),f); box(W,(0,-.055,-.055),(.17,.31,.035),.017,f); s.foot.append(f)
     def pose(s,t,hl=(-.36,-.05,.1),hr=(.36,-.05,.1),turn=0,lean=0,look=(0,0),talk=0,brow=0,smile=.35,jump=0,tilt=0,walk=0):
         """hl/hr: hands relative to the hips; x<0 is the viewer's left."""
+        talk=0  # a narrator tells the story, the figures only act
         br=math.sin(t*2.6+s.seed)*.012; sway=math.sin(t*1.7+s.seed*2)*.018
         s.root.rotation_euler=(0,0,turn); s.root.location.z=jump; s.b.location=(sway,0,.72+br-abs(math.sin(walk))*.0); s.b.rotation_euler=(lean,sway*1.2,0)
         s.h.rotation_euler=(look[1]+math.sin(t*3.1+s.seed)*.03-talk*.05,tilt+math.sin(t*1.9+s.seed)*.05,look[0]+math.sin(t*1.3+s.seed)*.05)
@@ -165,4 +166,5 @@ class Cat:
         s.glass=empty((0,0,0),h)
         for q in (-1,1): bpy.ops.mesh.primitive_torus_add(major_radius=.078,minor_radius=.01,location=(q*.088,-.212,.13),rotation=(math.pi/2,0,0)); fin(mat('glass',(25,25,30),.25),s.glass)
     def pose(s,t,look=(0,0),talk=0,hop=0,turn=0):
+        talk=0
         s.root.rotation_euler=(0,0,turn); s.h.rotation_euler=(look[1]+math.sin(t*2.3)*.04,math.sin(t*1.7)*.06,look[0]); s.tail.rotation_euler=(0,math.sin(t*4)*.25,0); s.m.scale=(.04,.03,.012+.04*talk); s.h.location.z=.47+hop

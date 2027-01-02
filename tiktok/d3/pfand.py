@@ -44,7 +44,7 @@ def put(t):
     show(ali.root,k!=5); show(uwe.root,k==5); show(mug,k==5); show(ben.root,k==3); show(tim.root,k==3); show(bt,k in (1,2)); show(sack,k in (0,1,2,3)); show(bon,k==6)
     a=ali; a.root.location=(-.35,0,0); beat=abs(math.sin(u*6.5))
     if k==0:
-        on(grn,OK); h=smooth(at('beschweren.',1.6)-.3,at('beschweren.',1.6),u); p=smooth(at('Pfandautomaten!',3)-.5,at('Pfandautomaten!',3),u)
+        on(grn,OK); h=smooth(at('Problem',1.6)-.3,at('Problem',1.6),u); p=smooth(at('Pfandautomaten!',3)-.5,at('Pfandautomaten!',3),u)
         a.pose(t,hl=(-.42,-.3,.3+.3*h*beat),hr=(.42+.12*p,-.3+.2*p,.3+.35*h*beat*(1-p)+.3*p),look=(.45*p,-.05),talk=m,brow=-.8*h,turn=.15*p,smile=.6-1.2*h)
         look((.42,-6.3+.9*g,1.5),(.42,0,1.1))
     if k in (1,2):
@@ -70,7 +70,7 @@ def put(t):
         sack.location=(-.28,-.75,0); look((-.55,-6.5+.3*g,1.5),(-.55,0,1.05))
     else: sack.location=(-.95,-.25,0)
     if k==4:
-        v=at('Angenommen!',3); d=smooth(at('stecke',.4),at('hinein.',1.8),u); ok=u>=v; on(grn,OK) if ok else on(red,X)
+        v=at('Angenommen!',3); d=smooth(at('steckt',.4),at('hinein.',1.8),u); ok=u>=v; on(grn,OK) if ok else on(red,X)
         a.root.location=(.45+.4*d,-.55-.2*d,0); wig=math.sin(u*16)*.09*(d>.95)
         a.pose(t,hl=(-.5,-.42,.2+.3*d),hr=(.5,-.42,.2+.3*d),turn=.5+2.64*d+wig,lean=1.22*d,look=(.3*(1-d),0),talk=m*(d<.3),brow=.9,smile=.6,jump=.12*beat*ok)
         look((.55-.5*d,-4.6-.3*d,1.5),(.75,0,1.1))
@@ -78,7 +78,7 @@ def put(t):
         sip=smooth(at('Uwe#2',1.4),at('Uwe#2',1.4)+.5,u)*(1-smooth(L-.35,L,u)); uwe.root.location=(0,-.05,-.1)
         uwe.pose(t,hl=(-.3+.16*sip,-.3-.14*sip,.38+.42*sip),hr=(.5,-.18,.18),look=(0,-.1*sip),brow=.2,smile=1); look((.25,-4.4+.5*g,1.35),(.2,0,1.0))
     if k==6:
-        h=smooth(.1,.5,u); M=at('Meine',2.9); r=smooth(M-.1,M+.25,u); a.root.location.x=0
+        h=smooth(.1,.5,u); M=at('Seine',2.9); r=smooth(M-.1,M+.25,u); a.root.location.x=0
         a.pose(t,hr=(.36,-.38,.2+.46*h-.35*r),hl=(-.42,-.3,.25+.45*r*(.6+.4*beat)),look=(.35*(1-r)*h,0),talk=m,brow=1-1.9*r,smile=.2-1.1*r,tilt=.1*r); look((.1,-4.7+1.1*g,1.5),(.08,0,1.2))
     if k==7:
         h=smooth(at('Schreib',1.9)-.2,at('Schreib',1.9)+.15,u); a.root.location.x=0

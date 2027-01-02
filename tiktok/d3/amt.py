@@ -78,7 +78,7 @@ def put(t):
     dark=1; sl.energy=0
     a.root.location=(0,0,0); a.root.rotation_euler=(0,0,0); lamp.rotation_euler=(0,0,0)
     if k==0:
-        h=smooth(at('beschweren',1.6)-.3,at('beschweren',1.6),u); p=smooth(at('Finanzamt',3)-.4,at('Finanzamt',3),u); scene(Fl,'ali','brief')
+        h=smooth(at('Problem',1.6)-.3,at('Problem',1.6),u); p=smooth(at('Finanzamt',3)-.4,at('Finanzamt',3),u); scene(Fl,'ali','brief')
         a.pose(t,hl=(-.43,-.3,.3+.38*h*beat),hr=(.4,-.35,.15+.5*p+.06*beat*p),look=(.3*p*(1-smooth(L-.6,L-.3,u)),0),talk=m,brow=.5-1.5*h,smile=-.7,jump=.05*beat*p); look((.05,-5.6+1.2*g,1.5),(.05,0,1.1))
     if k==1:
         scene(Fl,'ali','tv'); tv.location=(.62,.15,0); M_=at('Mitarbeiter',2.9); j=smooth(M_-.1,M_+.15,u); a.root.location.x=-.55
@@ -87,7 +87,7 @@ def put(t):
         for q,e in zip((-.2,.2),tve): e.location.x=q-.035+.07*smooth(1.5,1.8,u)*(1-j)+.035*j
         tvm.scale=(.14,.03,.02+.06*j); look((.3,-6.5+.8*g,1.45),(.3,0,1.0))
     if k==2:
-        B=at('meine#2',2.7)-.15
+        B=at('seine#2',2.7)-.15
         if u<B:
             scene(Fl,'desk','cat'); desk.location=(0,-.3,0); cat.root.location=(.02,.0,.62); show(sekT,True); show(chefT,False)
             for o in cat.glass.children: o.hide_render=False
@@ -98,7 +98,7 @@ def put(t):
             a.root.location=(-.2,.05,-.35+bump); st=math.sin(v*5)*.12
             a.pose(t,hr=(.42,-.3,.48+st),hl=(.3,-.42,.55-st),turn=.5,look=(-.3*math.sin(v*2),0),talk=m,brow=.9,smile=1,tilt=st*.5); look((0,-5.2+.3*v,1.45),(0,0,.95))
     if k==3:
-        B=at('Ich',4)-.15; N_=at('Noch',5.5)-.1
+        B=at('zurück',4.5)-.75; N_=at('Noch',5.5)-.1
         if u<N_:
             scene(Fl,'ali','brief'); r=smooth(B,B+.3,u)
             a.pose(t,hr=(.36,-.46,.22),hl=(-.38,-.25,.2+.6*r*(.7+.3*beat)),look=(.22*(1-r),.18*(1-r)),talk=m,brow=-.2-.9*r,smile=-.9); look((.05,-4.3+.5*g,1.5),(.05,0,1.18))
