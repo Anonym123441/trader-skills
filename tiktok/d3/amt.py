@@ -78,10 +78,10 @@ def put(t):
     dark=1; sl.energy=0
     a.root.location=(0,0,0); a.root.rotation_euler=(0,0,0); lamp.rotation_euler=(0,0,0)
     if k==0:
-        h=smooth(at('beschweren.',1.6)-.3,at('beschweren.',1.6),u); p=smooth(at('Finanzamt!',3)-.4,at('Finanzamt!',3),u); scene(Fl,'ali','brief')
+        h=smooth(at('beschweren',1.6)-.3,at('beschweren',1.6),u); p=smooth(at('Finanzamt',3)-.4,at('Finanzamt',3),u); scene(Fl,'ali','brief')
         a.pose(t,hl=(-.43,-.3,.3+.38*h*beat),hr=(.4,-.35,.15+.5*p+.06*beat*p),look=(.3*p*(1-smooth(L-.6,L-.3,u)),0),talk=m,brow=.5-1.5*h,smile=-.7,jump=.05*beat*p); look((.05,-5.6+1.2*g,1.5),(.05,0,1.1))
     if k==1:
-        scene(Fl,'ali','tv'); tv.location=(.62,.15,0); M_=at('Mitarbeiter!',2.9); j=smooth(M_-.1,M_+.15,u); a.root.location.x=-.55
+        scene(Fl,'ali','tv'); tv.location=(.62,.15,0); M_=at('Mitarbeiter',2.9); j=smooth(M_-.1,M_+.15,u); a.root.location.x=-.55
         a.pose(t,hr=(.5,-.2,.4+.1*beat),hl=(-.4,-.25,.2+.5*j),turn=.25,look=(.35*(1-j),0),talk=m,brow=.9,smile=1)
         tv.location.z=abs(math.sin(u*7))*.07*j; tv.rotation_euler=(0,math.sin(u*7)*.04*j,0); badge.scale=(1+.35*math.exp(-max(0,u-M_)*4)*(u>M_),)*3
         for q,e in zip((-.2,.2),tve): e.location.x=q-.035+.07*smooth(1.5,1.8,u)*(1-j)+.035*j

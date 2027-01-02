@@ -9,6 +9,9 @@ on:
       rate:
         description: "Tempo"
         default: "+6%"
+      voices:
+        description: "Mehrere Stimmen zum Vergleich: Name=Tonhöhe, …"
+        default: "de-DE-ConradNeural=+0Hz"
 permissions:
   contents: read
 jobs:
@@ -26,13 +29,25 @@ jobs:
         env:
           TEXT: ${{ inputs.text }}
           RATE: ${{ inputs.rate }}
+          VOICES: ${{ inputs.voices }}
           AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY || secrets.ACURE_SPEECH_KEY }}
         run: |
           python - <<'PY'
           import json, os
           from dataclasses import asdict
           from tiktok import voice
-          words = voice.speak_any(os.environ["TEXT"], "voice.mp3", "edge", rate=os.environ["RATE"])
+          tests = [v.strip().split("=") for v in os.environ["VOICES"].split(",")]
+          for i, (name, pitch) in enumerate(tests):
+              os.environ["EDGE_VOICE"] = name
+              text = (f"Stimme {i + 1}. " if len(tests) > 1 else "") + os.environ["TEXT"]
+              try:
+                  words = voice.speak_any(text, f"part{i}.mp3", "edge", rate=os.environ["RATE"], pitch=pitch)
+                  print(i + 1, name, pitch, round(words[-1].end, 1), "s")
+              except Exception as e:  # noqa: BLE001
+                  print(i + 1, name, "failed", type(e).__name__, str(e)[:100])
+          parts = [f"part{i}.mp3" for i in range(len(tests)) if os.path.exists(f"part{i}.mp3")]
+          with open("voice.mp3", "wb") as f:
+              f.writelines(open(p, "rb").read() for p in parts)
           json.dump([asdict(w) for w in words], open("voice.json", "w"))
           PY
       - name: Sound and word times as text
