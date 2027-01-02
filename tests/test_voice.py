@@ -37,4 +37,4 @@ def test_free_voice_gives_up_in_the_end(monkeypatch, tmp_path):
     tries = service(monkeypatch, 99)
     with pytest.raises(ConnectionError):
         voice.speak_edge("Hallo!", str(tmp_path / "a.mp3"))
-    assert len(tries) == 9 and len(set(tries)) == 3
+    assert len(tries) == len(voice.EDGE_WAITS) + 1 and len(set(tries)) == 3
