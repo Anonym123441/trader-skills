@@ -6,11 +6,8 @@ on:
       account:
         type: choice
         options: [geschichten, fuchs, finanzen]
-      time:
-        description: "Zeit in Berlin, z. B. 2027-01-02 20:30"
-        required: true
-      start:
-        description: "So beginnt der Text"
+      posts:
+        description: "Zeit in Berlin = Anfang des Textes, mehrere mit | getrennt: 2027-01-02 20:30=Das rote Buch | ..."
         required: true
       really:
         description: "Wirklich zurücknehmen (sonst nur nachsehen)"
@@ -35,7 +32,6 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           ACCOUNT: ${{ inputs.account }}
-          TIME: ${{ inputs.time }}
-          START: ${{ inputs.start }}
+          POSTS: ${{ inputs.posts }}
           REALLY: ${{ inputs.really && '--really' || '' }}
-        run: python3 -m tiktok.cancel "$ACCOUNT" "$TIME" "$START" $REALLY
+        run: python3 -m tiktok.cancel "$ACCOUNT" "$POSTS" $REALLY

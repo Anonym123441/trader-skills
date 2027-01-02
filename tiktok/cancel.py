@@ -1,6 +1,6 @@
 """Takes one planned post of the bot back before it is published (wrong or outdated video).
 
-python -m tiktok.cancel ACCOUNT "2027-01-02 20:30" "start of the text" [--really]
+python -m tiktok.cancel ACCOUNT "2027-01-02 20:30=start of the text | 2027-01-03 09:00=other text" [--really]
 
 Without --really it only says what it would do. It acts only if exactly one planned post of this account has this time
 and a text that starts like that. Buffer: the post is deleted. YouTube (only for "geschichten"): the video stays on the
@@ -78,10 +78,12 @@ def on_youtube(when: datetime, start: str, really: bool) -> str:
 
 def main(argv: list[str]) -> int:
     really = "--really" in argv
-    account, key, start = [a for a in argv if a != "--really"]
-    steps = [("tiktok", lambda: on_buffer(account, utc(key), start, really))]
-    if account == "geschichten":
-        steps.append(("youtube", lambda: on_youtube(utc(key), start, really)))
+    account, posts = [a for a in argv if a != "--really"]
+    steps = []
+    for key, start in (p.strip().split("=", 1) for p in posts.split(" | ")):
+        steps.append((f"tiktok {key}", lambda key=key, start=start: on_buffer(account, utc(key), start, really)))
+        if account == "geschichten":
+            steps.append((f"youtube {key}", lambda key=key, start=start: on_youtube(utc(key), start, really)))
     bad = 0
     for name, step in steps:
         try:
