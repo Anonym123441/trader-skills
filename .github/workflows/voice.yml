@@ -9,6 +9,9 @@ on:
       rate:
         description: "Tempo"
         default: "+6%"
+      piper:
+        description: "Statt Microsoft: Stimme von Piper, z. B. de_DE-thorsten-high (läuft direkt hier)"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -22,7 +25,21 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q requests edge-tts
+      - name: Speak with Piper
+        if: inputs.piper != ''
+        env:
+          TEXT: ${{ inputs.text }}
+          VOICE: ${{ inputs.piper }}
+        run: |
+          pip install -q piper-tts
+          python -m piper.download_voices "$VOICE"
+          printf '%s' "$TEXT" > text.txt
+          python -m piper -m "$VOICE" -f voice.wav --input-file text.txt
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -loglevel error -i voice.wav -b:a 96k voice.mp3
+          echo '[]' > voice.json
       - name: Speak
+        if: inputs.piper == ''
         env:
           TEXT: ${{ inputs.text }}
           RATE: ${{ inputs.rate }}
