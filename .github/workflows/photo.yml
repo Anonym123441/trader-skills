@@ -1,0 +1,40 @@
+name: photo
+# Only by hand: posts one picture from tiktok/photos on TikTok at once.
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Datei in tiktok/photos"
+        required: true
+      caption:
+        description: "Text zum Bild"
+        required: true
+      account:
+        type: choice
+        options: [fuchs, geschichten, finanzen]
+        default: fuchs
+permissions:
+  contents: read
+jobs:
+  photo:
+    if: github.repository == 'Anonym123441/trader-skills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pillow
+      - name: Post
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_CHANNEL_FINANZEN: ${{ vars.BUFFER_CHANNEL_FINANZEN }}
+          BUFFER_CHANNEL_GESCHICHTEN: ${{ vars.BUFFER_CHANNEL_GESCHICHTEN }}
+          BUFFER_CHANNEL_FUCHS: ${{ vars.BUFFER_CHANNEL_FUCHS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FILE: ${{ inputs.file }}
+          CAPTION: ${{ inputs.caption }}
+          ACCOUNT: ${{ inputs.account }}
+        run: python -m tiktok.photo post --file "tiktok/photos/$FILE" --caption "$CAPTION" --account "$ACCOUNT"

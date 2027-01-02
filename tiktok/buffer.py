@@ -73,7 +73,7 @@ def upload(video: str, org: str) -> str:
     size = os.path.getsize(video)
     if size > MAX_UPLOAD:
         raise RuntimeError(f"Buffer: Video zu groß ({size} Bytes)")
-    meta = {"filename": "video.mp4", "organizationId": org}
+    meta = {"filename": "photo.jpg" if video.endswith(".jpg") else "video.mp4", "organizationId": org}
     headers = {**_auth(), "Tus-Resumable": "1.0.0", "Upload-Length": str(size),
                "Content-Type": "application/offset+octet-stream",
                "Upload-Metadata": ",".join(f"{k} {base64.b64encode(v.encode()).decode()}" for k, v in meta.items())}
@@ -93,7 +93,7 @@ def post_status(post_id: str) -> tuple[str, str]:
     return str(p["status"]), (p.get("error") or {}).get("message") or ""
 
 
-def post(account: str, video: str, caption: str, at: str = "") -> str | None:
+def post(account: str, video: str, caption: str, at: str = "", kind: str = "video") -> str | None:
     """Publish at the UTC time `at` (now if it is empty or over). Returns the status, or None if no Buffer channel is set for this account."""
     wanted = os.environ.get(f"BUFFER_CHANNEL_{account.upper()}", "").strip()
     if not wanted:
@@ -105,7 +105,7 @@ def post(account: str, video: str, caption: str, at: str = "") -> str | None:
     res = _query(CREATE, {"input": {
         "channelId": channel["id"], "text": caption[:2200], "schedulingType": "automatic",
         **({"mode": "customScheduled", "dueAt": at} if later else {"mode": "shareNow"}),
-        "assets": [{"video": {"id": asset}}],
+        "assets": [{kind: {"id": asset}}],
         "metadata": {"tiktok": {"isAiGenerated": True}},  # computer-generated voice
     }})["createPost"]
     if not res.get("post"):

@@ -114,3 +114,10 @@ def test_video_is_handed_over_with_its_time(fake, video):
     assert (sent["mode"], sent["dueAt"]) == ("customScheduled", "2999-01-02T17:00:00.000Z")
     buffer.post("geschichten", video, "Hi", "2020-01-02T17:00:00.000Z")  # too late: at once
     assert creates(fake)[1][1]["variables"]["input"]["mode"] == "shareNow" and "dueAt" not in creates(fake)[1][1]["variables"]["input"]
+
+
+def test_photo_is_sent_as_an_image(fake, tmp_path):
+    p = tmp_path / "a.jpg"
+    p.write_bytes(b"1")
+    assert buffer.post("geschichten", str(p), "Hi", kind="image") == "veröffentlicht"
+    assert creates(fake)[0][1]["variables"]["input"]["assets"] == [{"image": {"id": "a1"}}]
