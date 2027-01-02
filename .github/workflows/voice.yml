@@ -9,9 +9,6 @@ on:
       rate:
         description: "Tempo"
         default: "+6%"
-      piper:
-        description: "Statt Microsoft: Stimme von Piper, z. B. de_DE-thorsten-high (läuft direkt hier)"
-        default: ""
 permissions:
   contents: read
 jobs:
@@ -24,31 +21,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q requests edge-tts
-      - name: Speak with Piper
-        if: inputs.piper != ''
-        env:
-          TEXT: ${{ inputs.text }}
-          VOICE: ${{ inputs.piper }}
-        run: |
-          pip install -q piper-tts
-          python -m piper.download_voices "$VOICE"
-          printf '%s' "$TEXT" > text.txt
-          python -m piper -m "$VOICE" -f voice.wav --input-file text.txt
-          sudo apt-get install -y -qq ffmpeg > /dev/null
-          ffmpeg -loglevel error -i voice.wav -b:a 96k voice.mp3
-          echo '[]' > voice.json
+      - run: pip install -q requests edge-tts azure-cognitiveservices-speech
       - name: Speak
-        if: inputs.piper == ''
         env:
           TEXT: ${{ inputs.text }}
           RATE: ${{ inputs.rate }}
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
         run: |
           python - <<'PY'
           import json, os
           from dataclasses import asdict
           from tiktok import voice
-          words = voice.speak_edge(os.environ["TEXT"], "voice.mp3", rate=os.environ["RATE"])
+          words = voice.speak_any(os.environ["TEXT"], "voice.mp3", "edge", rate=os.environ["RATE"])
           json.dump([asdict(w) for w in words], open("voice.json", "w"))
           PY
       - name: Sound and word times as text

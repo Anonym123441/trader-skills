@@ -38,3 +38,15 @@ def test_free_voice_gives_up_in_the_end(monkeypatch, tmp_path):
     with pytest.raises(ConnectionError):
         voice.speak_edge("Hallo!", str(tmp_path / "a.mp3"))
     assert len(tries) == len(voice.EDGE_WAITS) + 1 and len(set(tries)) == 3
+
+
+def test_own_key_comes_first_and_the_free_way_helps_out(monkeypatch, tmp_path):
+    out = str(tmp_path / "a.mp3")
+    monkeypatch.setattr(voice, "speak_edge", lambda *a, **k: "edge")
+    monkeypatch.setattr(voice, "speak_azure", lambda *a, **k: "azure")
+    monkeypatch.delenv("AZURE_SPEECH_KEY", raising=False)
+    assert voice.speak_any("Hallo", out, "edge") == "edge"
+    monkeypatch.setenv("AZURE_SPEECH_KEY", "k")
+    assert voice.speak_any("Hallo", out, "edge", rate="+2%") == "azure"
+    monkeypatch.setattr(voice, "speak_azure", lambda *a, **k: 1 / 0)
+    assert voice.speak_any("Hallo", out, "edge") == "edge"

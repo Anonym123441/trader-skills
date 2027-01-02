@@ -103,6 +103,40 @@ def speak_edge(text: str, out_mp3: str, voice: str | None = None, rate: str = "+
     raise AssertionError("unreachable")
 
 
+def speak_azure(text: str, out_mp3: str, rate: str = "+8%", pitch: str = "+0Hz") -> list[Word]:
+    """The same Microsoft voice with an own key (free tariff F0: 500,000 characters a month)."""
+    from html import escape
+
+    import azure.cognitiveservices.speech as sp
+
+    name = os.environ.get("EDGE_VOICE") or EDGE_VOICES[0]
+    config = sp.SpeechConfig(subscription=os.environ["AZURE_SPEECH_KEY"].strip(),
+                             region=os.environ.get("AZURE_SPEECH_REGION") or "germanywestcentral")
+    config.set_speech_synthesis_output_format(sp.SpeechSynthesisOutputFormat.Audio24Khz96KBitRateMonoMp3)
+    words: list[Word] = []
+
+    def boundary(e):
+        if e.boundary_type == sp.SpeechSynthesisBoundaryType.Word:
+            t0 = e.audio_offset / 1e7
+            words.append(Word(e.text, t0, t0 + e.duration.total_seconds()))
+
+    synthesizer = sp.SpeechSynthesizer(config, audio_config=None)
+    synthesizer.synthesis_word_boundary.connect(boundary)
+    result = synthesizer.speak_ssml_async(
+        f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="de-DE"><voice name="{name}">'
+        f'<prosody rate="{rate}" pitch="{pitch}">{escape(text)}</prosody></voice></speak>').get()
+    if result.reason != sp.ResultReason.SynthesizingAudioCompleted:
+        details = result.cancellation_details
+        # only the kind of error: its text can hold parts of the request
+        raise RuntimeError(f"Azure voice: {details.error_code if details else result.reason}")
+    if not words:
+        raise RuntimeError("Azure voice: no word times")
+    with open(out_mp3, "wb") as f:
+        f.write(result.audio_data)
+    print(f"voice: {name} (Azure)")
+    return _punctuate(sorted(words, key=lambda w: w.start), text)
+
+
 def _punctuate(words: list[Word], text: str) -> list[Word]:
     """edge-tts drops punctuation; put it back from the script so subtitles break nicely."""
     tokens = text.split()
@@ -113,5 +147,10 @@ def _punctuate(words: list[Word], text: str) -> list[Word]:
 
 def speak_any(text: str, out_mp3: str, engine: str = "elevenlabs", **edge) -> list[Word]:
     if engine == "edge":
+        if os.environ.get("AZURE_SPEECH_KEY"):
+            try:
+                return speak_azure(text, out_mp3, **edge)
+            except Exception as e:  # noqa: BLE001
+                print(f"{type(e).__name__}: {str(e)[:120]}; trying the voice without a key")
         return speak_edge(text, out_mp3, **edge)
     return speak(text, out_mp3)
