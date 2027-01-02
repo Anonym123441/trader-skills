@@ -1,5 +1,5 @@
 name: voice
-# Only by hand: lets the free voice read a text and keeps the sound and the word times for a few days. Posts nothing.
+# Only by hand: lets the free voice read a text and writes the sound and the word times into the log. Posts nothing.
 on:
   workflow_dispatch:
     inputs:
@@ -34,8 +34,6 @@ jobs:
           words = voice.speak_edge(os.environ["TEXT"], "voice.mp3", rate=os.environ["RATE"])
           json.dump([asdict(w) for w in words], open("voice.json", "w"))
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: voice
-          path: voice.*
-          retention-days: 3
+      - name: Sound and word times as text
+        run: |
+          for f in voice.json voice.mp3; do echo "BEGIN $f"; base64 -w 2000 "$f"; echo; echo "END $f"; done
