@@ -10,7 +10,7 @@ jobs:
     steps:
       - name: Check
         env:
-          KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+          KEY: ${{ secrets.AZURE_SPEECH_KEY || secrets.ACURE_SPEECH_KEY }}
         run: |
           [ -n "$KEY" ] || { echo "RESULT no secret with the name AZURE_SPEECH_KEY"; exit 0; }
           clean=$(printf '%s' "$KEY" | tr -d '[:space:]')
